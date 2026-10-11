@@ -232,6 +232,24 @@ public class PictParserTests
             .Bytes(pixData).Align()
             .U16(0x00FF).ToArray(), new PictDecodeOptions { QuickDraw = quickDraw });
 
+    // Found by fuzzing (pict, nightly): DirectBitsRect with a 1-bit pixel map. The ROM reads no colour table for the direct
+    // opcodes, so the map has none; a missing entry is black, as for any index past a colour table [ClassicMac].
+    [Fact]
+    public void DirectBits_OfOneBitPixels_WithNoColourTable_DrawBlack()
+    {
+        var pict = PictBuilder.V2(0, 0, 1, 2)
+            .U16(0x009A).U16(0).U16(0xFF).U16(0x8002).Rect(0, 0, 1, 2)
+            .U16(0).U16(0).U16(0).U16(0).U16(0x48).U16(0).U16(0x48).U16(0)
+            .U16(0).U16(1).U16(1).U16(1).U16(0).U16(0).U16(0).U16(0).U16(0).U16(0)          // pixelType 0, pixelSize 1
+            .Rect(0, 0, 1, 2).Rect(0, 0, 1, 2).U16(0)
+            .U8(0x80).U8(0x00)
+            .U16(0x00FF).ToArray();
+
+        var bitmap = PictReader.Decode(pict, new PictDecodeOptions { QuickDraw = QuickDrawVersion.MacRom });
+
+        Assert.Equal((new RgbaColor(0, 0, 0), new RgbaColor(0, 0, 0)), (bitmap[0, 0], bitmap[1, 0]));
+    }
+
     [Fact]
     public void Opcode0x92_IsDirectBitsRect()
     {

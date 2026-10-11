@@ -138,6 +138,10 @@ public sealed class PixMap
     internal (ushort r, ushort g, ushort b)[] Palette16 = Array.Empty<(ushort, ushort, ushort)>();
 
     // A palette entry's 16-bit components.
+    // A colour-table entry; black past the table (a pixel map the direct opcodes left without one, in the ROM), as
+    // GetPixel draws an index the table does not list (pict.md §5, damaged pictures) [ClassicMac].
+    internal RgbaColor PaletteColor(int index) => index < Palette.Length ? Palette[index] : new RgbaColor(0, 0, 0);
+
     internal (int r, int g, int b) Exact(int index)
     {
         if (index < Palette16.Length)

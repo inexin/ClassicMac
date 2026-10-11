@@ -161,7 +161,7 @@ internal static class Bits
                         }
                         else
                         {
-                            write = ApplyColorSource(mode, hilitePending, src.Palette[bit ? 1 : 0], dst, colors, false, out result);
+                            write = ApplyColorSource(mode, hilitePending, src.PaletteColor(bit ? 1 : 0), dst, colors, false, out result);
                         }
                     }
                     else if (!scaled)
@@ -217,7 +217,7 @@ internal static class Bits
 
             write = bilevel
                 ? DeviceModes.Bit(m, bit, dst, colors, out value)
-                : DeviceModes.Source(m, src.Palette[bit ? 1 : 0], false, dst, colors, out value, src.Exact(bit ? 1 : 0));
+                : DeviceModes.Source(m, src.PaletteColor(bit ? 1 : 0), false, dst, colors, out value, src.Exact(bit ? 1 : 0));
         }
         else
         {
