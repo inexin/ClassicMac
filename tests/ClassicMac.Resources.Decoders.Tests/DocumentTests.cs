@@ -109,7 +109,7 @@ public class DocumentTests
         var folder = Path.Combine(Path.GetDirectoryName(source)!, "Golden", "Documents", name);
         var expected = files.Where(f => !f.Path.StartsWith("images/", StringComparison.Ordinal)).Select(f => (f.Path, Bytes: f.Content.ToArray())).ToList();
         var images = string.Concat(files.Where(f => f.Path.StartsWith("images/", StringComparison.Ordinal))
-            .Select(f => $"{f.Path} {Convert.ToHexStringLower(SHA256.HashData(f.Content.Span))}\n"));
+            .Select(f => $"{f.Path} pixels {Convert.ToHexStringLower(SHA256.HashData(TestPng.Read(f.Content.Span).Rgba))}\n"));
         expected.Add(("images.txt", Encoding.UTF8.GetBytes(images)));
         if (Environment.GetEnvironmentVariable("CLASSICMAC_UPDATE_GOLDEN") == "1")
         {

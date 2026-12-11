@@ -1,4 +1,6 @@
 using System;
+using Egami;
+using Egami.Pixels;
 
 namespace ClassicMac.Graphics;
 
@@ -40,6 +42,13 @@ public sealed class RgbaBitmap
 
     /// <summary>The RGBA pixel data.</summary>
     public byte[] Pixels { get; }
+
+    /// <summary>
+    /// An Egami raster over the same pixels, without copying: what the raster draws shows in the bitmap and the other
+    /// way round. Disposing it leaves the bitmap's pixels alone; an Egami operation that changes the size gives the
+    /// raster pixels of its own.
+    /// </summary>
+    public Raster<Rgba8> AsRaster() => Raster.Wrap<Rgba8>(Pixels.AsMemory(), Width, Height, Width * 4);
 
     /// <summary>Gets or sets the pixel at (<paramref name="x"/>, <paramref name="y"/>).</summary>
     public RgbaColor this[int x, int y]

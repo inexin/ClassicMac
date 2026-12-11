@@ -18,7 +18,7 @@ namespace ClassicMac.Cli.Tests;
 // manifest hash that does not match its file. Damaged inputs (containers, volumes or forks the Mac would refuse, the
 // harness's damage tests) and warnings are reported, not failed. Known, explained cases are listed in
 // Corpus/allowlist.json. Corpus/baseline.json holds, per input (by name and SHA-256, wherever the corpus lives), its
-// counts and one hash of all its outputs, so a change in any decoded output names the input; inputs not present are
+// counts and one hash of all its outputs (images by their decoded pixels), so a change in any decoded output names the input; inputs not present are
 // skipped. CLASSICMAC_UPDATE_BASELINE=1 rewrites the baseline (keeping entries for inputs not present);
 // CLASSICMAC_CORPUS_REPORT=<file> writes the summary and every export warning to a file.
 public class CorpusExportTests : IDisposable
@@ -150,7 +150,7 @@ public class CorpusExportTests : IDisposable
                         failures.Add($"{name} > {relative}/{filePath}: hash differs from its manifest");
                     }
 
-                    outputs.Add($"{relative}/{filePath} {fileSha}");
+                    outputs.Add($"{relative}/{filePath} {OutputHash(Path.Combine(directory, filePath), fileSha)}");
                     if (r.GetProperty("decoder").GetString() != "raw")
                     {
                         decoded++;
@@ -175,7 +175,7 @@ public class CorpusExportTests : IDisposable
                             failures.Add($"{name} > {relative}/{filePath}: hash differs from its manifest");
                         }
 
-                        outputs.Add($"{relative}/{filePath} {fileSha}");
+                        outputs.Add($"{relative}/{filePath} {OutputHash(Path.Combine(directory, filePath), fileSha)}");
                     }
                 }
             }
@@ -287,6 +287,25 @@ public class CorpusExportTests : IDisposable
     }
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+    // An image's decoded pixels rather than its bytes, so the baseline pins what the decoders drew, not the encoder.
+    private static string OutputHash(string path, string fileSha)
+    {
+        if (!path.EndsWith(".png", StringComparison.Ordinal) && !path.EndsWith(".webp", StringComparison.Ordinal))
+        {
+            return fileSha;
+        }
+
+        using var raster = Egami.Raster.Load<Egami.Pixels.Rgba8>(path);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(Encoding.ASCII.GetBytes($"{raster.Width}x{raster.Height}"));
+        for (var y = 0; y < raster.Height; y++)
+        {
+            hash.AppendData(System.Runtime.InteropServices.MemoryMarshal.AsBytes(raster.Row(y)));
+        }
+
+        return "pixels:" + Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
 
     private static string Sha256(string path)
     {

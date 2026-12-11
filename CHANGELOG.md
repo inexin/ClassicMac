@@ -54,6 +54,12 @@ First release of ClassicMac: libraries, a command line and a desktop app for cla
   (resource forks, containers, file systems, decoders, code), `ClassicMac.Core`, `ClassicMac.Graphics` and its
   ImageSharp and SkiaSharp adapters, and the `ClassicMac.Cli` tool.
 
+**Since 0.1.0-beta.2: images through Egami**
+- ClassicMac.Graphics depends on Egami (MIT) for the image formats that are not the Mac's own. PNG and lossless WebP
+  files are written by Egami's writers (`PngEncoder` and `WebPEncoder` keep their names; the files differ byte for
+  byte, the pixels do not), and ClassicMac's own VP8L encoder is gone.
+- `RgbaBitmap.AsRaster()` gives an Egami `Raster<Rgba8>` over the bitmap's pixels, without copying.
+
 ## 0.1.0-beta.2
 
 Since 0.1.0-beta.1:

@@ -2,8 +2,9 @@
 
 Classic Mac OS graphics that draw exactly the pixels a Macintosh draws: a software QuickDraw, QuickDraw PICT pictures
 (version 1, version 2 and extended version 2) read and written, QuickTime still images, MacPaint documents and the
-Font Manager's resources. One package on ClassicMac.Core, with a namespace per layer; the adapters for ImageSharp and
-SkiaSharp are separate packages.
+Font Manager's resources. One package on ClassicMac.Core and [Egami](https://github.com/inexin/Egami) (MIT; the image
+formats that are not the Mac's own), with a namespace per layer; the adapters for ImageSharp and SkiaSharp are separate
+packages.
 
 | Package or namespace | What it is |
 |---|---|
@@ -24,6 +25,17 @@ RgbaBitmap screen = PictReader.Decode(bytes, new PictDecodeOptions { ScreenDepth
 PictWriter.Write(stream, bitmap);                                       // 24-bit, 72 dpi
 PictWriter.Write(stream, bitmap, new PictWriteOptions { Format = PictPixelFormat.Indexed8, Palette = colors,
     HorizontalResolution = 144, VerticalResolution = 144, IccProfile = icc });
+```
+
+## Egami
+
+`RgbaBitmap.AsRaster()` gives an Egami `Raster<Rgba8>` over the bitmap's own pixels, without copying, so anything
+Egami does (save as PNG, WebP or AVIF, resize, filter) works on a decoded picture:
+
+```csharp
+RgbaBitmap bitmap = PictReader.Decode(bytes);
+using Raster<Rgba8> raster = bitmap.AsRaster();
+raster.Save("picture.webp");
 ```
 
 ## Drawing

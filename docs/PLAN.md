@@ -13,7 +13,8 @@ and the containers they travel in, disk images and archives, resources decoded t
 - **Decode faithfully**: exactly what a Mac showed or played (QuickDraw pixels, Sound Manager samples, Font Manager
   choices), with the Mac's quirks reproduced.
 - **Write back**: resource forks, single-file containers and HFS volumes, every save verified.
-- **Stay embeddable**: dependency-free libraries; applications add container readers and resource decoders.
+- **Stay embeddable**: libraries with no dependencies beyond Egami (for modern image formats); applications add
+  container readers and resource decoders.
 
 ## Where things stand
 
@@ -54,6 +55,7 @@ flowchart LR
 - **ClassicMac.Resources**: the resource map, `dcmp`, editing (`EditSession`), export and the manifest.
 - **ClassicMac.Graphics**: one package in layers, each using only those below (checked by `LayeringTests`): base
   (bitmaps, colour tables, MacPaint), `.Fonts`, `.QuickTime`, `.QuickDraw` (the public `QuickDrawPort`), `.Pict`.
+  Modern image formats (PNG, WebP and the rest) go through Egami.
 - **ClassicMac.Code**: `.Ppc`, `.M68k`, `.Disassembly`.
 - **ClassicMac.Resources.Decoders**: the built-in decoders, a namespace per area.
 - **CLI** (`classicmac`, System.CommandLine; `mcp` on `ModelContextProtocol.Core`) and the **App** (Avalonia,
@@ -103,6 +105,11 @@ Standing decisions, with their dates; superseded ones are dropped.
   `pack` trusts over names; images 32-bit RGBA PNG by default, other screen depths on request.
 - **Encodings**: own tables from Unicode's Apple mappings; single-byte in Core, multi-byte in an optional
   `ClassicMac.Encodings`.
+- **Modern image formats through Egami** (2026-12-11): ClassicMac uses Egami (MIT, the owner's own library) for every
+  image format that is not the Mac's own: writing PNG and WebP, reading TIFF, JPEG, PNG, GIF, WebP and TGA, drawing
+  text without a Mac font, and its writers for `.icns` and `.cur`. `RgbaBitmap` stays the public picture type, with
+  `AsRaster()` giving an Egami raster over the same pixels. The Mac's own formats (PICT, QTIF, MacPaint) are
+  ClassicMac's, and plug into Egami as formats of its own.
 - **Renderer and file format**: separate layers; a public `QuickDrawPort` with QuickDraw's names (2026-09-29).
 - **Documents**: previewed through their HTML export in the platform's web view (2026-10-03); help pages likewise.
 - **Kinds**: named the Finder's way from what is on the volume, then ClassicMac's own table, then TCDB (shipped,

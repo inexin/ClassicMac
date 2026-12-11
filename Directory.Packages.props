@@ -11,6 +11,9 @@
     <PackageVersion Include="Avalonia.Skia" Version="12.1.3" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.3" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="Egami" Version="1.6.0" />
+    <PackageVersion Include="Egami.Drawing" Version="1.6.0" />
+    <PackageVersion Include="Egami.Fonts" Version="1.6.0" />
     <PackageVersion Include="ModelContextProtocol.Core" Version="2.2.0" />
     <PackageVersion Include="NativeWebView" Version="12.0.4.9" />
     <PackageVersion Include="NativeWebView.Platform.Linux" Version="12.0.4.9" />

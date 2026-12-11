@@ -328,14 +328,14 @@ Each image is written as a PNG (ISO/IEC 15948):
 | --- | --- |
 | Signature | `89 50 4E 47 0D 0A 1A 0A` |
 | `IHDR` | width, height (`u32`), bit depth 8, colour type 6 (RGBA), compression 0, filter method 0, interlace 0 |
-| `IDAT` | one chunk: a zlib stream of every row, top down, each preceded by filter type 0 (none) |
+| `IDAT` | one zlib stream, in one or more chunks, of every row, top down, each preceded by its filter type (the writer chooses per row) |
 | `IEND` | empty |
 
 - There are no other chunks: no gamma, colour profile, resolution or time. The pixels are exact: every value is the
   one the renderer drew. Alpha is straight (not premultiplied).
-- The output depends only on the pixels and on the zlib implementation (.NET's `ZLibStream`, optimal level): the same
-  image always gives the same bytes on one runtime, but a runtime with another zlib may compress differently. Compare
-  decoded pixels, not file hashes, across runtimes.
+- Egami's PNG writer (`PngFormat.Info`, colour type 6 and bit depth 8 forced, its default filters and zlib level 5)
+  writes the file [ClassicMac]. The same image always gives the same bytes with one Egami version, but another version
+  may filter or compress differently. Compare decoded pixels, not file hashes, across versions.
 
 ### 1.13 Cursor JSON
 
