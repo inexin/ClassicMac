@@ -7,6 +7,7 @@ namespace ClassicMac.App.Tests;
 
 // Export ▸ Images as WebP and Export ▸ Loadable Fonts (output/webp.md, outline-fonts.md §3.1): the exports write images
 // as lossless WebP and TrueType fonts made loadable; both off by default, kept between sessions; previews unchanged.
+// Cursors and icon families are also written as .cur and .icns.
 public sealed class ExportFormatTests : IDisposable
 {
     private readonly string folder = Directory.CreateTempSubdirectory("cm-exportformat").FullName;
@@ -60,5 +61,28 @@ public sealed class ExportFormatTests : IDisposable
         model.Selected = input.Children.OfType<ResourceTypeNode>().Single(t => t.Type.ToString() == "ICN#").Children[0];
         await model.PreviewTask;
         Assert.NotEmpty(model.Preview.Images);
+    }
+
+    // The exports also write cursors as .cur and icon families as .icns (DecodeOptions.IconFiles, always on here).
+    [Fact]
+    public async Task Extract_all_also_writes_cur_and_icns_files()
+    {
+        var fork = new ResourceFork();
+        fork.Add(new Resource(FourCC.FromString("CURS"), 128, (byte[])[.. Enumerable.Repeat((byte)0xFF, 64), 0, 3, 0, 5]));
+        byte[] large = [.. Enumerable.Repeat((byte)0xF0, 128), .. Enumerable.Repeat((byte)0xFF, 128)];
+        fork.Add(new Resource(FourCC.FromString("icns"), 128, (byte[])[.. "icns"u8, 0, 0, 0x01, 0x10, .. "ICN#"u8, 0, 0, 0x01, 0x08, .. large]));
+        var path = Path.Combine(folder, "Icons.rsrc");
+        File.WriteAllBytes(path, fork.ToArray());
+        var model = new MainViewModel(new MemorySettingsStore()) { FilePicker = new EditTestsBase.Picker(folder) };
+        var input = (await model.OpenAsync(path))!;
+        await input.EnsureLoadedAsync();
+
+        Assert.True(model.ExportActions.CurrentDecodeOptions.IconFiles);
+        model.Selected = input;
+        await model.ExportActions.ExtractAllCommand.ExecuteAsync(null);
+
+        var target = Directory.GetDirectories(folder).Single();
+        Assert.True(File.Exists(Path.Combine(target, "CURS", "128.cur")));
+        Assert.True(File.Exists(Path.Combine(target, "icns", "128.icns")));
     }
 }

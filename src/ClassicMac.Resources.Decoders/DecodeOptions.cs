@@ -60,6 +60,12 @@ public sealed record DecodeOptions
     public ClassicMac.Graphics.QuickDraw.ITextFallback? TextFallback { get; init; }
 
     /// <summary>
+    /// Whether icon families (<c>icns</c>) are also written as a modern <c>.icns</c> file and cursors (<c>CURS</c>,
+    /// <c>crsr</c>) as a Windows <c>.cur</c> file, through Egami's writers, beside their images. Default false.
+    /// </summary>
+    public bool IconFiles { get; init; }
+
+    /// <summary>
     /// Whether a TrueType <c>'sfnt'</c> is exported made loadable by Windows and other modern loaders
     /// (<see cref="ClassicMac.Graphics.Fonts.LoadableFont"/>: a Windows Unicode cmap, Windows names, OS/2 and post added
     /// where missing), instead of as the data it is. Default false.

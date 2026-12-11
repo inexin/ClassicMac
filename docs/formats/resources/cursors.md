@@ -105,7 +105,8 @@ ClassicMac's editor makes both from an RGBA image [ClassicMac]:
 
 - A cursor becomes an image of the pixels it paints and a JSON file of the pixels it inverts or XORs, with the
   hotspot: [export-manifest.md §3.12](../output/export-manifest.md#312-cursors). The XOR values are those of a 32-bit
-  screen. [ClassicMac]
+  screen. With `DecodeOptions.IconFiles` it is also written as a Windows `.cur` with its hotspot, through Egami's
+  writer (the same §3.12). [ClassicMac]
 - A `crsr` of type `$8000`, or one whose PixMap offset is 0, is read from its 1-bit data and mask as a `CURS`; colour
   pixels outside the PixMap read as black. [ClassicMac]
 - A `CURS` under 68 bytes, a `crsr` under 96 bytes or of another type than `$8000`/`$8001`, a PixMap whose pixelSize
@@ -125,6 +126,9 @@ ClassicMac's editor makes both from an RGBA image [ClassicMac]:
   the JSON's hotspot and inverted rows.
 - `tests/ClassicMac.Resources.Decoders.Tests/ImportTests.cs`: a `crsr` written and read back gives the image's opaque
   pixels exactly, its hotspot, and no inverted pixels; a `CURS` is 68 bytes with its hotspot clamped.
+- `tests/ClassicMac.Resources.Decoders.Tests/ImageDecoderTests.cs`, `Cursors_are_also_written_as_cur_files_when_asked`:
+  the `.cur` has the PNG's pixels and the hotspot; `ExtractTests` and `ExportFormatTests` check that the CLI and the
+  viewer write it.
 - Golden outputs `CURS-128.json` and `crsr-128.json` in `tests/ClassicMac.Resources.Decoders.Tests/Golden`
   (`GoldenFixtures`).
 
@@ -133,6 +137,7 @@ ClassicMac's editor makes both from an RGBA image [ClassicMac]:
 - How a `crsr`'s mask-0 pixels look on screens of 8 bits or fewer (index XOR, §2.2): the JSON gives the 32-bit XOR
   only.
 - Animated cursors (`acur`).
+- Inverted and XORed pixels in the `.cur`: a 32-bit Windows cursor cannot invert, so they are transparent.
 
 ## 9. References
 

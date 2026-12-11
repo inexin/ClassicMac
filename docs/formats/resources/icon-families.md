@@ -285,7 +285,9 @@ An `'icns'` may nest variant families (`'tile'`, `'over'`, `'drop'`, `'open'`, `
 - The `icns` export writes each image member through the mask its own size selects (§2.4 step 1), the 8-bit mask of
   the same size as the image's alpha, any other as a hard edge mapped as MapRgn maps it; names and order are
   [export-manifest.md §3.10](../output/export-manifest.md#310-icons-and-their-masks). A family with no mask is exported
-  opaque (`image.no-mask`). [ClassicMac]
+  opaque (`image.no-mask`). With `DecodeOptions.IconFiles` the family is also written as a modern `.icns` through
+  Egami's writer, PNG entries at 128, 32 and 16 pixels (export-manifest.md §3.10); unlike the resource's own data,
+  that file holds no 1-, 4- or 8-bit members. [ClassicMac]
 
 ## 6. Diagnostics
 
@@ -316,6 +318,10 @@ An `'icns'` may nest variant families (`'tile'`, `'over'`, `'drop'`, `'open'`, `
   family members written, the small ones at 16 × 16.
 - Golden fixture `icns` 128 (`ICN#`, a raw `il32`, a compressed `is32`, an `s8mk`; `GoldenFixtures`, hashes in
   `tests/ClassicMac.Resources.Decoders.Tests/Golden/golden.json`).
+
+- `tests/ClassicMac.Resources.Decoders.Tests/ImageDecoderTests.cs`, `Icon_families_are_also_written_as_icns_files_when_asked`:
+  the `.icns` holds the 32 and 16 pixel images as exported, and no 48 × 48 entry; `ExtractTests` and
+  `ExportFormatTests` check that the CLI and the viewer write it.
 
 ## 8. Not covered
 

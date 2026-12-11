@@ -355,20 +355,24 @@ internal sealed class CommandLine(TextWriter output, TextWriter error, Stream? b
         var overwrite = new Option<bool>("--overwrite") { Description = "Write into output folders that already hold files" };
         var imageFormat = ImageFormatOption();
         var noSystemFonts = NoSystemFontsOption();
+        var noIconFiles = new Option<bool>("--no-icon-files")
+        {
+            Description = "Do not also write icon families as .icns and cursors as .cur",
+        };
         var loadableFonts = new Option<bool>("--loadable-fonts")
         {
             Description = "Write TrueType fonts so Windows and other modern systems load them (a Windows cmap, names, OS/2 and post added where missing)",
         };
         var command = new Command("extract", "Extract resources into a folder with a manifest")
         {
-            input, outputDir, raw, keepRaw, types, overwrite, screenDepth, noDocuments, loadableFonts, imageFormat, noSystemFonts,
+            input, outputDir, raw, keepRaw, types, overwrite, screenDepth, noDocuments, loadableFonts, imageFormat, noSystemFonts, noIconFiles,
         };
         command.SetAction(result =>
         {
             var chosen = result.GetValue(types) is { Length: > 0 } list
                 ? list.Select(FourCC.FromString).ToHashSet()                  // the validator above refused any other
                 : null;
-            var decodeOptions = DecodeOptionsFrom(result, screenDepth, noSystemFonts, imageFormat) with { LoadableFonts = result.GetValue(loadableFonts) };
+            var decodeOptions = DecodeOptionsFrom(result, screenDepth, noSystemFonts, imageFormat) with { LoadableFonts = result.GetValue(loadableFonts), IconFiles = !result.GetValue(noIconFiles) };
             var decode = !result.GetValue(raw);
             return new ExtractCommand(output, error).Run(
                 result.GetRequiredValue(input), result.GetValue(outputDir),

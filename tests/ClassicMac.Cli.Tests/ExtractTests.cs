@@ -219,6 +219,26 @@ public class ExtractTests : IDisposable
         Assert.Equal(0, Ink(Path.Combine(folder, "none", "PICT", "128.png")));
     }
 
+    // extract also writes cursors as .cur and icon families as .icns (DecodeOptions.IconFiles), unless --no-icon-files.
+    [Fact]
+    public void Cursors_and_icon_families_are_also_written_as_cur_and_icns_unless_no_icon_files()
+    {
+        var input = Path.Combine(folder, "Icons.rsrc");
+        byte[] curs = [.. Enumerable.Repeat((byte)0xFF, 64), 0, 3, 0, 5];
+        byte[] large = [.. Enumerable.Repeat((byte)0xF0, 128), .. Enumerable.Repeat((byte)0xFF, 128)];
+        byte[] icns = [.. "icns"u8, 0, 0, 0x01, 0x10, .. "ICN#"u8, 0, 0, 0x01, 0x08, .. large];
+        File.WriteAllBytes(input, Fork(("CURS", 128, null, curs), ("icns", 128, null, icns)));
+
+        Assert.Equal(ExitCodes.Success, Run("extract", input, "-o", Path.Combine(folder, "with")).Code);
+        Assert.Equal(ExitCodes.Success, Run("extract", input, "-o", Path.Combine(folder, "without"), "--no-icon-files").Code);
+
+        Assert.True(File.Exists(Path.Combine(folder, "with", "CURS", "128.cur")));
+        Assert.True(File.Exists(Path.Combine(folder, "with", "icns", "128.icns")));
+        Assert.False(File.Exists(Path.Combine(folder, "without", "CURS", "128.cur")));
+        Assert.False(File.Exists(Path.Combine(folder, "without", "icns", "128.icns")));
+        Assert.True(File.Exists(Path.Combine(folder, "without", "CURS", "128.png")));
+    }
+
     private static int Ink(string png)
     {
         using var raster = Egami.Raster.Load<Egami.Pixels.Rgba8>(png);

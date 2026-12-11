@@ -159,6 +159,12 @@ internal sealed class IconFamilyDecoder(DecodeOptions options) : ImageDecoder(op
 
             files.Add(Image(image, "." + type.TrimEnd('#')));
         }
+
+        if (Options.IconFiles && IconFiles.Icns(Order.Select(family.Masked)) is { } icns)
+        {
+            files.Add(new DecodedFile(".icns", icns));
+        }
+
         return files;
     }
 }
@@ -207,7 +213,9 @@ internal sealed class CursorDecoder(DecodeOptions options) : ImageDecoder(option
             }
             w.WriteEndObject();
         });
-        return [Image(cursor.Image), new DecodedFile(".json", json)];
+        return Options.IconFiles
+            ? [Image(cursor.Image), new DecodedFile(".json", json), new DecodedFile(".cur", IconFiles.Cur(cursor.Image, cursor.HotspotH, cursor.HotspotV))]
+            : [Image(cursor.Image), new DecodedFile(".json", json)];
     }
 }
 

@@ -573,6 +573,11 @@ decoders turn such an exception into `image.undecodable` with the renderer's mes
 | `SICN` | one image per 16 × 16 icon, numbered (§3.11), unmasked |
 | `icns` | one image per image member, named by it: `.it32.png`, `.ih32.png`, `.ich8.png`, `.ich4.png`, `.ich.png`, `.il32.png`, `.icl8.png`, `.icl4.png`, `.ICN.png`, `.is32.png`, `.ics8.png`, `.ics4.png`, `.ics.png`, `.icm8.png`, `.icm4.png`, `.icm.png`, in that order (the 1-bit members drop their `#`); each through the mask Icon Services picks for its size ([icon-families.md](../resources/icon-families.md)): an 8-bit mask of the same size as alpha, any other as a hard edge |
 
+- With `DecodeOptions.IconFiles` (the CLI's and the viewer's default, §5.2), an `icns` family also gives
+  `<stem>.icns`, the last of its files: a modern icon family written by Egami's ICNS writer, one 8-bit RGBA PNG entry
+  for each of 128, 32 and 16 pixels the family has an image for, the first of that size in the order above (so the
+  deepest), as exported. The huge (48 × 48) and mini (16 × 12) members have no entry size of their own and are left
+  out. A family with no image of those sizes gives no `.icns`.
 - The mask of a colour icon is taken as the Finder draws it: from the 1-bit list of the same ID
   ([icons.md](../resources/icons.md)). The list is read decompressed if needed; diagnostics from reading it are
   reported against the colour icon.
@@ -593,7 +598,11 @@ A cursor (`CURS`, `crsr`) gives two files:
 
 - `<stem>.png`, 16 × 16: the pixels the cursor paints (mask bit 1), black and white for `CURS`, the colour pixels for
   `crsr`; every other pixel transparent, including those where the cursor inverts or XORs the screen;
-- `<stem>.json` (§1.13).
+- `<stem>.json` (§1.13);
+- with `DecodeOptions.IconFiles` (the CLI's and the viewer's default, §5.2), `<stem>.cur`: a Windows cursor written by
+  Egami's CUR writer, the image of `<stem>.png` at 16 × 16 (a 32-bit entry with an AND mask from alpha) with the hotspot
+  (h, v), clamped into the image. A 32-bit cursor cannot invert the screen, so the pixels the JSON lists as inverted or
+  XORed are transparent there too.
 
 On the Mac a cursor is drawn as `screen = (screen AND NOT mask) XOR image`: where the mask is 0, a `CURS` data bit 1
 inverts the screen, and a `crsr` pixel XORs the screen with its complement ([cursors.md](../resources/cursors.md)).
@@ -671,6 +680,8 @@ The options of the built-in decoders (`ClassicMac.Resources.Decoders.DecodeOptio
 | `ScreenDepth` | integer | 32 | The screen depth pictures are drawn at: 1, 2, 4, 8, 16 or 32 (§3.9) |
 | `MaxImagePixels` | integer | 67,108,864 | The pixel limit: the largest picture drawn (§3.9) |
 | `QuickDraw` | `ResourceManagerModel` | `MacOS9` | Whose QuickDraw pictures are drawn as: Mac OS 9's (`MacOS9`) or the 68k ROM's (`Rom68k`) (§3.9) |
+| `TextFallback` | `ITextFallback` | none | Draws a picture's text that no bitmap font draws; none leaves it out. The CLI and the viewer pass `EgamiTextFallback.System`, the installed fonts ([quickdraw.md §5](../graphics/quickdraw.md#5-classicmac)) |
+| `IconFiles` | boolean | false | Also writes icon families as `.icns` and cursors as `.cur` (§3.10, §3.12); the CLI (unless `--no-icon-files`) and the viewer turn it on |
 
 Pictures are drawn by `PictReader.Decode`, icons, cursors and patterns by `QuickDrawResources`, with
 `ClassicMac.Graphics`'s default options otherwise. The renderer exceptions turned into `image.undecodable` (§3.9) are
@@ -682,7 +693,7 @@ exporter, and `Unpacker.Extract` reports a file-system exception as a failed for
 ### 5.3 The extract command
 
 ```
-classicmac extract <input> [-o <dir>] [--raw] [--keep-raw] [-t <type>]… [--overwrite] [--screen-depth <n>] [--no-documents] [--loadable-fonts] [--image-format png|webp] [--no-system-fonts]
+classicmac extract <input> [-o <dir>] [--raw] [--keep-raw] [-t <type>]… [--overwrite] [--screen-depth <n>] [--no-documents] [--loadable-fonts] [--image-format png|webp] [--no-system-fonts] [--no-icon-files]
 ```
 
 | Option | Maps to |
@@ -696,6 +707,7 @@ classicmac extract <input> [-o <dir>] [--raw] [--keep-raw] [-t <type>]… [--ove
 | `--no-documents` | `Documents` empty. By default the built-in converter runs (§3.14) |
 | `--image-format png\|webp` | `DecodeOptions.ImageEncoder`: `PngEncoder` (the default) or `WebPEncoder`, lossless WebP ([webp.md](webp.md)); images take the encoder's extension |
 | `--no-system-fonts` | `DecodeOptions.TextFallback` null. By default it is `EgamiTextFallback.System`: a picture's text that no bitmap font draws (pictures carry no fonts) is drawn in the installed fonts, so the images depend on the machine ([quickdraw.md §5](../graphics/quickdraw.md#5-classicmac)); the library's default is none |
+| `--no-icon-files` | `DecodeOptions.IconFiles` false. By default it is true: icon families are also written as `.icns` and cursors as `.cur` (§3.10, §3.12); the library's default is false |
 | `--loadable-fonts` | `DecodeOptions.LoadableFonts`: TrueType fonts written so modern systems load them ([outline-fonts.md §3.1](../resources/outline-fonts.md#31-making-a-font-loadable)) |
 | `--max-resource-size`, `--max-nesting-depth`, `--max-expanded-bytes`, `--verify`, `--strict`, `-q` | The options every command takes: limits (`ReadOptions`, `ContainerReadOptions`), exit-code strictness and quiet output |
 
