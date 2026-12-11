@@ -1,21 +1,16 @@
 using ClassicMac.Core;
 using ClassicMac.Graphics;
-using ClassicMac.Graphics.ImageSharp;
 using ClassicMac.Graphics.Pict;
 using ClassicMac.Graphics.QuickDraw;
 using ClassicMac.Graphics.QuickTime;
 using ClassicMac.Graphics.SkiaSharp;
 using ClassicMac.Resources.Decoders.Images;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.Metadata.Profiles.Icc;
-using SixLabors.ImageSharp.PixelFormats;
 using Xunit;
 
 namespace ClassicMac.Graphics.Tests;
 
-// PictWriter formats (indexed 1/2/4/8, 16-bit, 32-bit with and without alpha), resolution, ICC, wide images, and the
-// ImageSharp encoder's options. Everything round-trips through PictReader.
+// PictWriter formats (indexed 1/2/4/8, 16-bit, 32-bit with and without alpha), resolution, ICC and wide images.
+// Everything round-trips through PictReader.
 public class WriterTests
 {
     private static RgbaBitmap Card(int w, int h, Func<int, int, RgbaColor> color)
@@ -194,80 +189,5 @@ public class WriterTests
         }
 
         throw new Xunit.Sdk.XunitException("opcode not found");
-    }
-
-    // ---- ImageSharp encoder ----
-
-    private static readonly Configuration Config = CreateConfiguration();
-
-    private static Configuration CreateConfiguration()
-    {
-        var c = Configuration.Default.Clone();
-        c.Configure(new PictConfigurationModule());
-        return c;
-    }
-
-    private static Image<Rgba32> Encoded(Image image, PictEncoder encoder, bool preserveAlpha = false)
-    {
-        using var ms = new MemoryStream();
-        image.Save(ms, encoder);
-        ms.Position = 0;
-        return PictDecoder.Instance.Decode<Rgba32>(new PictDecoderOptions
-        {
-            GeneralOptions = new DecoderOptions { Configuration = Config },
-            PreserveAlpha = preserveAlpha,
-        }, ms);
-    }
-
-    [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(4)]
-    [InlineData(8)]
-    public void Encoder_IndexedDepths_KeepImagesWithFewEnoughColors(int bits)
-    {
-        using var src = new Image<Rgba32>(Config, 17, 3);
-        var palette = new[] { new Rgba32(255, 255, 255), new Rgba32(0, 0, 0), new Rgba32(200, 30, 30), new Rgba32(20, 20, 220) };
-        int n = Math.Min(4, 1 << bits);
-        for (int y = 0; y < 3; y++)
-        {
-            for (int x = 0; x < 17; x++)
-            {
-                src[x, y] = palette[(x + y) % n];
-            }
-        }
-
-        using var back = Encoded(src, new PictEncoder { BitsPerPixel = bits });
-        for (int y = 0; y < 3; y++)
-        {
-            for (int x = 0; x < 17; x++)
-            {
-                Assert.Equal(src[x, y], back[x, y]);
-            }
-        }
-    }
-
-    [Fact]
-    public void Encoder_32Bits_KeepsAlphaAndResolutionAndIcc()
-    {
-        using var src = new Image<Rgba32>(Config, 3, 1);
-        src[0, 0] = new Rgba32(10, 20, 30, 40);
-        src[1, 0] = new Rgba32(50, 60, 70, 255);
-        src[2, 0] = new Rgba32(0, 0, 0, 0);
-        src.Metadata.HorizontalResolution = src.Metadata.VerticalResolution = 300;
-        src.Metadata.ResolutionUnits = SixLabors.ImageSharp.Metadata.PixelResolutionUnit.PixelsPerInch;
-        // A minimal ICC profile: 128-byte header (size, 'acsp' signature) and an empty tag table.
-        var icc = new byte[132];
-        icc[3] = 132;
-        icc[36] = (byte)'a';
-        icc[37] = (byte)'c';
-        icc[38] = (byte)'s';
-        icc[39] = (byte)'p';
-        src.Metadata.IccProfile = new IccProfile(icc);
-        using var back = Encoded(src, new PictEncoder { BitsPerPixel = 32 }, preserveAlpha: true);
-        Assert.Equal(src[0, 0], back[0, 0]);
-        Assert.Equal(src[2, 0], back[2, 0]);
-        Assert.Equal(300, back.Metadata.HorizontalResolution, 3);
-        Assert.Equal(src.Metadata.IccProfile.ToByteArray(), back.Metadata.IccProfile!.ToByteArray());
     }
 }

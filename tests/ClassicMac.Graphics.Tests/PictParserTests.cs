@@ -1,6 +1,5 @@
 using ClassicMac.Core;
 using ClassicMac.Graphics;
-using ClassicMac.Graphics.ImageSharp;
 using ClassicMac.Graphics.Pict;
 using ClassicMac.Graphics.QuickDraw;
 using ClassicMac.Graphics.QuickTime;

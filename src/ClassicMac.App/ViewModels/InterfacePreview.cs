@@ -156,7 +156,7 @@ internal static class InterfacePreviews
         {
             ScreenDepth = options.ScreenDepth,
             Fonts = sources.Fonts,
-            TextFallback = SystemTextFallback.Instance,
+            TextFallback = options.TextFallback,
         });
         var bitmap = rendering.Bitmap;
         return new DialogPreview(drawing, PngEncoder.Instance.Encode(bitmap.Width, bitmap.Height, bitmap.Pixels), bitmap.Width, bitmap.Height,

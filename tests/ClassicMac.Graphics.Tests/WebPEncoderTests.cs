@@ -1,22 +1,28 @@
+using System.Runtime.InteropServices;
 using ClassicMac.Core;
 using ClassicMac.Resources.Decoders.Images;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using Egami;
+using Egami.Formats.Webp;
+using Egami.Pixels;
 using SkiaSharp;
 using Xunit;
 
 namespace ClassicMac.Graphics.Tests;
 
-// Lossless WebP (docs/formats/output/webp.md): VP8L in a RIFF container, read back pixel for pixel by two decoders
-// written apart from it, ImageSharp's and libwebp (through SkiaSharp).
+// Lossless WebP (docs/formats/output/webp.md): VP8L in a RIFF container, written by Egami and read back pixel for
+// pixel by Egami's reader and by libwebp (through SkiaSharp), a decoder written apart from it.
 public sealed class WebPEncoderTests
 {
-    private static byte[] ImageSharpPixels(byte[] webp, out int width, out int height)
+    private static byte[] EgamiPixels(byte[] webp, out int width, out int height)
     {
-        using var image = Image.Load<Rgba32>(webp);
-        (width, height) = (image.Width, image.Height);
-        var pixels = new byte[image.Width * image.Height * 4];
-        image.CopyPixelDataTo(pixels);
+        using var raster = Raster.Load<Rgba8>(webp, WebpFormat.Info);
+        (width, height) = (raster.Width, raster.Height);
+        var pixels = new byte[raster.Width * raster.Height * 4];
+        for (var y = 0; y < raster.Height; y++)
+        {
+            MemoryMarshal.AsBytes(raster.Row(y)).CopyTo(pixels.AsSpan(y * raster.Width * 4));
+        }
+
         return pixels;
     }
 
@@ -38,7 +44,7 @@ public sealed class WebPEncoderTests
         Assert.Equal("WEBPVP8L", System.Text.Encoding.ASCII.GetString(webp, 8, 8));
         Assert.Equal(0, webp.Length % 2);
         Assert.Equal(webp.Length - 8, BitConverter.ToInt32(webp, 4));
-        Assert.Equal(rgba, ImageSharpPixels(webp, out var w, out var h));
+        Assert.Equal(rgba, EgamiPixels(webp, out var w, out var h));
         Assert.Equal((width, height), (w, h));
         Assert.Equal(rgba, SkiaPixels(webp, width, height));
     }

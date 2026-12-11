@@ -2,14 +2,15 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using ClassicMac.Core;
 using ClassicMac.Resources.Export;
 
 namespace ClassicMac.Resources.Decoders.Tests;
 
 // Golden outputs: every fixture decoded as extract decodes it, compared with Golden/. Text outputs (.txt, .json, .bdf,
-// .rtf, .s) are kept as files, images and sounds as SHA-256 and length in Golden/golden.json, along with each fixture's
-// decoder and diagnostic codes. With CLASSICMAC_UPDATE_GOLDEN=1 the tests rewrite Golden/ instead; review the change
+// .rtf, .s) are kept as files; in Golden/golden.json, images as their size and the SHA-256 of their decoded RGBA
+// pixels, sounds as SHA-256 and length, along with each fixture's decoder and diagnostic codes. With CLASSICMAC_UPDATE_GOLDEN=1 the tests rewrite Golden/ instead; review the change
 // in git.
 public class GoldenTests
 {
@@ -45,6 +46,12 @@ public class GoldenTests
                     texts[name] = bytes;
                     outputs.Add(new { extension = file.Extension, file = name });
                 }
+                else if (TestPng.IsImage(file.Extension))
+                {
+                    // Images by their decoded pixels, not their bytes: an encoder may store the same pixels differently.
+                    var (width, height, rgba) = TestPng.Read(bytes);
+                    outputs.Add(new { extension = file.Extension, width, height, pixelsSha256 = Convert.ToHexStringLower(SHA256.HashData(rgba)) });
+                }
                 else
                 {
                     outputs.Add(new { extension = file.Extension, sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes)), length = bytes.Length });
@@ -72,11 +79,48 @@ public class GoldenTests
             var source = new ExportSource(MacString.FromMacRoman("Fixtures"), ["resource fork"], FourCC.FromString("rsrc"), FourCC.FromString("RSED"), 0);
             ResourceExporter.Export(GoldenFixtures.Fork(), folder, source, ExportOptions.Default with { Decoders = ResourceDecoders.Create() });
             var manifest = File.ReadAllBytes(Path.Combine(folder, "manifest.json"));
-            Compare("manifest.json", manifest, []);
+            Compare("manifest.json", WithImagePixels(manifest, folder), []);
         }
         finally
         {
             Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    // The manifest with each image's sha256 replaced by "pixels:" and the SHA-256 of its decoded RGBA pixels, and its
+    // file size by its size in pixels, so the golden pins the pixels rather than the encoder's bytes.
+    private static byte[] WithImagePixels(byte[] manifest, string folder)
+    {
+        var root = JsonNode.Parse(manifest)!;
+        Visit(root);
+        return Encoding.UTF8.GetBytes(root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }).ReplaceLineEndings("\n") + "\n");
+
+        void Visit(JsonNode? node)
+        {
+            if (node is JsonArray array)
+            {
+                foreach (var item in array)
+                {
+                    Visit(item);
+                }
+            }
+            else if (node is JsonObject obj)
+            {
+                if (obj["path"] is JsonValue path && path.GetValueKind() == JsonValueKind.String && TestPng.IsImage(path.GetValue<string>()) && obj.ContainsKey("sha256"))
+                {
+                    var (width, height, rgba) = TestPng.Read(File.ReadAllBytes(Path.Combine(folder, path.GetValue<string>())));
+                    obj["sha256"] = "pixels:" + Convert.ToHexStringLower(SHA256.HashData(rgba));
+                    if (obj.ContainsKey("size"))
+                    {
+                        obj["size"] = $"{width}x{height} pixels";
+                    }
+                }
+
+                foreach (var (_, child) in obj.ToList())
+                {
+                    Visit(child);
+                }
+            }
         }
     }
 

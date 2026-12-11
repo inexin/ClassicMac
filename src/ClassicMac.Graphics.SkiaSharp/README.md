@@ -10,7 +10,7 @@ bitmap.SaveAsPict("copy.pict");
 ```
 
 SkiaSharp has no registry for managed codecs, so this package is an adapter rather than a format plugin: `SKCodec` and
-`SKBitmap.Decode` do not see PICT. `PictSkiaOptions` has the same options as the ImageSharp decoder, with a
+`SKBitmap.Decode` do not see PICT. `PictSkiaOptions` has the same options as `PictDecodeOptions`, with a
 `TypefaceResolver` for the outline-text fallback. JPEG, PNG, GIF, WebP and BMP QuickTime images are decoded with Skia's
 own codecs (Skia has no TIFF decoder). On Linux, add a SkiaSharp native-assets package, such as
 `SkiaSharp.NativeAssets.Linux`.

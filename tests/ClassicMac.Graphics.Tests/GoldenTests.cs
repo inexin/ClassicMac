@@ -1,12 +1,11 @@
 using ClassicMac.Graphics;
-using ClassicMac.Graphics.ImageSharp;
 using ClassicMac.Graphics.Pict;
 using ClassicMac.Graphics.QuickDraw;
 using ClassicMac.Graphics.QuickTime;
 using ClassicMac.Graphics.SkiaSharp;
 using ClassicMac.Resources.Decoders.Images;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using Egami;
+using Egami.Pixels;
 using Xunit;
 
 namespace ClassicMac.Graphics.Tests;
@@ -63,48 +62,48 @@ public class GoldenTests
 
         var picture = File.ReadAllBytes(Path.Combine(Root, "pict", name + ".pict"));
         var expected = PictReader.Decode(picture, new PictDecodeOptions { Resolution = PictResolution.PictureFrame, Fonts = Fonts() });
-        using var screen = Image.Load<Rgb24>(Path.Combine(Root, "screens", name + ".png"));
+        using var screen = Raster.Load<Rgb8>(Path.Combine(Root, "screens", name + ".png"));
 
         var origin = Locate(screen, expected.Width, expected.Height);
         Assert.True(origin.HasValue, $"{name}: no {expected.Width}x{expected.Height} black frame found in the screenshot.");
         var (ox, oy) = origin!.Value;
 
         int wrong = 0;
-        using var diff = new Image<Rgb24>(expected.Width, expected.Height);
+        using var diff = Raster.Create<Rgb8>(expected.Width, expected.Height);
         for (int y = 0; y < expected.Height; y++)
         {
             for (int x = 0; x < expected.Width; x++)
             {
                 var e = expected[x, y];
-                var ours = e.A == 0 ? new Rgb24(255, 255, 255) : new Rgb24(e.R, e.G, e.B);
-                var mac = screen[ox + x, oy + y];
+                var ours = e.A == 0 ? new Rgb8(255, 255, 255) : new Rgb8(e.R, e.G, e.B);
+                var mac = screen.Row(oy + y)[ox + x];
                 bool same = ours == mac;
                 if (!same)
                 {
                     wrong++;
                 }
 
-                diff[x, y] = same ? new Rgb24((byte)(ours.R / 4 + 190), (byte)(ours.G / 4 + 190), (byte)(ours.B / 4 + 190)) : new Rgb24(255, 0, 255);
+                diff.Row(y)[x] = same ? new Rgb8((byte)(ours.R / 4 + 190), (byte)(ours.G / 4 + 190), (byte)(ours.B / 4 + 190)) : new Rgb8(255, 0, 255);
             }
         }
 
         if (wrong > 0)
         {
-            diff.SaveAsPng(Path.Combine(AppContext.BaseDirectory, $"golden-diff-{name}.png"));
+            diff.Save(Path.Combine(AppContext.BaseDirectory, $"golden-diff-{name}.png"));
         }
 
         Assert.True(wrong == 0, $"{name}: {wrong} pixels differ from the Macintosh (diff: golden-diff-{name}.png in the test output).");
     }
 
     // The top-left of a width x height rectangle whose 1-pixel border is entirely black.
-    internal static (int x, int y)? Locate(Image<Rgb24> screen, int width, int height)
+    internal static (int x, int y)? Locate(Raster<Rgb8> screen, int width, int height)
     {
-        var black = new Rgb24(0, 0, 0);
+        var black = new Rgb8(0, 0, 0);
         for (int y = 0; y + height <= screen.Height; y++)
         {
             for (int x = 0; x + width <= screen.Width; x++)
             {
-                if (screen[x, y] != black || screen[x + width - 1, y] != black || screen[x, y + height - 1] != black)
+                if (screen.Row(y)[x] != black || screen.Row(y)[x + width - 1] != black || screen.Row(y + height - 1)[x] != black)
                 {
                     continue;
                 }
@@ -112,12 +111,12 @@ public class GoldenTests
                 bool frame = true;
                 for (int i = 0; i < width && frame; i++)
                 {
-                    frame = screen[x + i, y] == black && screen[x + i, y + height - 1] == black;
+                    frame = screen.Row(y)[x + i] == black && screen.Row(y + height - 1)[x + i] == black;
                 }
 
                 for (int i = 0; i < height && frame; i++)
                 {
-                    frame = screen[x, y + i] == black && screen[x + width - 1, y + i] == black;
+                    frame = screen.Row(y + i)[x] == black && screen.Row(y + i)[x + width - 1] == black;
                 }
 
                 if (frame)
@@ -151,16 +150,16 @@ public class GoldenTests
     [Fact]
     public void Locate_FindsTheFrameInsideALargerScreenshot()
     {
-        using var screen = new Image<Rgb24>(40, 30, new Rgb24(200, 200, 200));
+        using var screen = Raster.Create(40, 30, new Rgb8(200, 200, 200));
         for (int i = 0; i < 12; i++)
         {
-            screen[7 + i, 5] = default;
-            screen[7 + i, 14] = default;
+            screen.Row(5)[7 + i] = default;
+            screen.Row(14)[7 + i] = default;
         }
         for (int i = 0; i < 10; i++)
         {
-            screen[7, 5 + i] = default;
-            screen[18, 5 + i] = default;
+            screen.Row(5 + i)[7] = default;
+            screen.Row(5 + i)[18] = default;
         }
         Assert.Equal((7, 5), Locate(screen, 12, 10));
         Assert.Null(Locate(screen, 13, 10));

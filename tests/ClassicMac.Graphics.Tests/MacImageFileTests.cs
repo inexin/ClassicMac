@@ -1,30 +1,20 @@
 using System.Text;
 using ClassicMac.Graphics;
-using ClassicMac.Graphics.ImageSharp;
 using ClassicMac.Graphics.Pict;
 using ClassicMac.Graphics.QuickDraw;
 using ClassicMac.Graphics.QuickTime;
 using ClassicMac.Graphics.SkiaSharp;
 using ClassicMac.Resources.Decoders.Images;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.PixelFormats;
+using Egami;
+using Egami.Formats.Png;
+using Egami.Pixels;
 using Xunit;
 
 namespace ClassicMac.Graphics.Tests;
 
-// Standalone QuickTime image files (QTIF) and MacPaint documents (PNTG), in the core and through ImageSharp.
+// Standalone QuickTime image files (QTIF) and MacPaint documents (PNTG), in the core.
 public class MacImageFileTests
 {
-    private static readonly Configuration Config = CreateConfiguration();
-
-    private static Configuration CreateConfiguration()
-    {
-        var configuration = Configuration.Default.Clone();
-        configuration.Configure(new PictConfigurationModule());
-        return configuration;
-    }
-
     private static byte[] Atom(string type, byte[] content)
     {
         var b = new List<byte>();
@@ -76,17 +66,16 @@ public class MacImageFileTests
     }
 
     [Fact]
-    public void QuickTimeImageFile_LoadsThroughImageSharpWithEmbeddedPng()
+    public void QuickTimeImageFile_DecodesAnEmbeddedPngThroughACodec()
     {
-        using var png = new Image<Rgba32>(Config, 3, 2, new Rgba32(10, 20, 30, 255));
+        using var png = Raster.Create(3, 2, new Rgba8(10, 20, 30, 255));
         using var ms = new MemoryStream();
-        png.SaveAsPng(ms);
+        png.Save(ms, PngFormat.Info);
         var data = ms.ToArray();
         var file = Atom("idsc", Description("png ", 3, 2, 32, data.Length)).Concat(Atom("idat", data)).ToArray();
-        using var image = Image.Load<Rgba32>(new DecoderOptions { Configuration = Config }, file);
-        Assert.Equal(QuickTimeImageFormat.Instance, image.Metadata.DecodedImageFormat);
-        Assert.Equal(new Rgba32(10, 20, 30, 255), image[2, 1]);
-        Assert.Equal(144, image.Metadata.HorizontalResolution);
+        var bmp = QuickTimeImageFile.Decode(file, new SkiaImageCodec());
+        Assert.Equal(new RgbaColor(10, 20, 30), bmp[2, 1]);
+        Assert.Equal(144, QuickTimeImageFile.ReadDescription(file).HorizontalResolution);
     }
 
     // A MacPaint document: version 2 header, row 0 = 8 black bytes + 64 white, every other row white.
@@ -133,11 +122,8 @@ public class MacImageFileTests
     }
 
     [Fact]
-    public void MacPaintFile_LoadsThroughImageSharp_AndPictDataIsNotMistakenForIt()
+    public void PictData_IsNotMistakenForMacPaintOrQuickTime()
     {
-        using var image = Image.Load<Rgba32>(new DecoderOptions { Configuration = Config }, MacPaint());
-        Assert.Equal(MacPaintFormat.Instance, image.Metadata.DecodedImageFormat);
-        Assert.Equal(new Rgba32(0, 0, 0, 255), image[0, 0]);
         var pict = PictBuilder.V2(0, 0, 1, 1).U16(0x00FF).ToArray();
         Assert.False(MacPaintFile.IsMacPaintFile(pict));
         Assert.False(QuickTimeImageFile.IsQuickTimeImageFile(pict));

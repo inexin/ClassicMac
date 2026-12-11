@@ -53,7 +53,7 @@ internal static class FolderPreviews
             LabelFontSize = preferences.ViewsFontSize,
             LabelColors = resolver.LabelColors,
             Fonts = fonts,
-            TextFallback = SystemTextFallback.Instance,
+            TextFallback = options.TextFallback,
         };
         var bitmap = FinderWindowRenderer.RenderWindow(window, finderOptions);
         int count = FinderWindowRenderer.Place(window, finderOptions).Count;

@@ -1,16 +1,16 @@
 # CLAUDE.md: ClassicMac.Graphics
 
-Guidance for `src/ClassicMac.Graphics`, the `.ImageSharp` and `.SkiaSharp` adapters, `tests/ClassicMac.Graphics.Tests`
+Guidance for `src/ClassicMac.Graphics`, the `.SkiaSharp` adapter, `tests/ClassicMac.Graphics.Tests`
 and the QuickDraw resources in `ClassicMac.Resources.Decoders/Images`. The repository-wide rules are in the root
 `CLAUDE.md`.
 
 QuickDraw.Pict (formerly <https://github.com/inexin/QuickDraw.Pict>) moved into this repo with its history on
 2026-09-29 and became one package, `ClassicMac.Graphics`, in layers (a folder and namespace each), with the
-`ClassicMac.Graphics.ImageSharp` and `ClassicMac.Graphics.SkiaSharp` adapters. It decodes and encodes QuickDraw PICT pictures and draws
+`ClassicMac.Graphics.SkiaSharp` adapter. It decodes and encodes QuickDraw PICT pictures and draws
 **exactly the pixels a Macintosh draws**. The public drawing API is `QuickDrawPort`, whose members carry QuickDraw's names.
 
 - The specs: `docs/formats/graphics/pict.md` (the picture format and playback), `docs/formats/graphics/quickdraw.md`
-  (the drawing rules), `graphics/quicktime.md`, `graphics/macpaint.md`, `graphics/tiff.md`, and `resources/icons.md`,
+  (the drawing rules), `graphics/quicktime.md`, `graphics/macpaint.md`, and `resources/icons.md`,
   `icon-families.md`, `cursors.md`, `patterns.md`. Update the matching section in the same change as any behaviour change (each has a "Not
   covered" section (§8) and a "Variants" section (§4) with the Mac OS 9 differences; screen depths are
   `docs/formats/graphics/quickdraw.md` §4.6–§4.11).
@@ -21,25 +21,25 @@ QuickDraw.Pict (formerly <https://github.com/inexin/QuickDraw.Pict>) moved into 
 - Golden feature pictures: `dotnet run --project tools/GoldenPictures` writes `tests/golden/pict`; capturing emulator
   screenshots is in `tests/golden/README.md`. `GoldenTests` skip without screenshots; the text golden needs Apple fonts
   in `tests/golden/fonts/` (gitignored, never committed).
-- Tests (`tests/ClassicMac.Graphics.Tests`, covering the package and both adapters) build pictures opcode by opcode with
+- Tests (`tests/ClassicMac.Graphics.Tests`, covering the package and the SkiaSharp adapter) build pictures opcode by opcode with
   `PictBuilder` and small fonts with `TestFont`.
 
 ## Architecture
 
-**Layers.** `src/ClassicMac.Graphics` (on Core only) is one package; each layer is a folder with its own namespace
-and may use only the layers below it, which `LayeringTests` checks. The adapters and the decoders share its internals
+**Layers.** `src/ClassicMac.Graphics` (on Core and Egami) is one package; each layer is a folder with its own namespace
+and may use only the layers below it, which `LayeringTests` checks. The adapter and the decoders share its internals
 (`InternalsVisibleTo`) until the renderer has a public drawing API.
 
 | Folder (namespace) | Contains | Uses |
 | --- | --- | --- |
-| root, `MacPaint/`, `Tiff/` (`ClassicMac.Graphics`) | `RgbaBitmap`, `RgbaColor`, `PixMap` records, standard colour tables, `MacPaintFile` (also QuickTime's `PNTG` codec), `TiffFile` | Core (`PackBits`, shared with StuffIt's method 6) |
+| root, `MacPaint/` (`ClassicMac.Graphics`) | `RgbaBitmap`, `RgbaColor`, `PixMap` records, standard colour tables, `MacPaintFile` (also QuickTime's `PNTG` codec) | Core (`PackBits`, shared with StuffIt's method 6), Egami |
 | `Fonts/` (`.Fonts`) | The Font Manager's resources: `BitmapFont` (`NFNT`/`FONT`), `FontFamily` (`FOND`), `fctb`, `OutlineFont` (`sfnt`) | base |
 | `QuickTime/` (`.QuickTime`) | Image descriptions, the codecs, `IPictImageCodec`, QTIF files | base |
 | `QuickDraw/` (`.QuickDraw`) | The renderer: the public `QuickDrawPort` (state and verbs) over `Engine/`, `Regions/`, `Text/`; `QuickDrawPattern`, `Region`, `FontLibrary`, `QuickDrawOptions` | base, Fonts |
 | `Pict/` (`.Pict`) | The PICT format: `PictReader` (`Decode`, or `Read` with the `PictInfo`), `GrafPort`, `PictWriter`, `PictHeader`/`PictInfo`, options, the `$8200` opcode | all of the above |
+| `Formats/` (`.Formats`) | The Mac's formats as Egami formats: `PictFormat`, `QuickTimeImageFormat`, `MacPaintFormat`, `WithClassicMacFormats()` | all of the above |
 
-`ClassicMac.Graphics.ImageSharp` and `ClassicMac.Graphics.SkiaSharp` are separate packages (the ImageSharp format plugin and the
-SkiaSharp adapter) on `ClassicMac.Graphics`.
+`ClassicMac.Graphics.SkiaSharp` is a separate package (the SkiaSharp adapter) on `ClassicMac.Graphics`.
 
 Icons, cursors and patterns (`QuickDrawResources`) are in `ClassicMac.Resources.Decoders` (`Images/`).
 
@@ -83,5 +83,6 @@ correct.
   codecs go through `IPictImageCodec`.
 - `ClassicMac.Resources.Decoders/Images/QuickDrawResources`: icons, cursors and patterns from resource bytes.
 - `ClassicMac.Graphics/MacPaint/MacPaintFile`: MacPaint documents.
-- `ClassicMac.Graphics/Tiff/TiffFile`: TIFF images.
+- Formats that are not the Mac's own (JPEG, PNG, GIF, TIFF, WebP, TGA, BMP inside QuickTime images) go through Egami:
+  `QuickTime/EgamiImageCodec`, the default `IPictImageCodec`.
 - `ClassicMac.Graphics/Pict/PictWriter`: the encoder.

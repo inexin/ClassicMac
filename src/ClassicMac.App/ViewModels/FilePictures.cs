@@ -1,19 +1,21 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Runtime.InteropServices;
+using System.Linq;
 using ClassicMac.Files;
 using ClassicMac.Graphics;
 using ClassicMac.Graphics.QuickTime;
 using ClassicMac.Resources.Decoders.Images;
-using SkiaSharp;
+using Egami;
+using Egami.Pixels;
 
 namespace ClassicMac.App.ViewModels;
 
 /// <summary>
-/// Picture files previewed as their image: MacPaint documents, TIFF images and QuickTime image files by ClassicMac's
-/// decoders, JPEG, PNG, GIF, BMP and WebP files by the platform's (SkiaSharp). A file is taken by its type or its
-/// name's extension, or, with no type of its own, by its signature; the bytes must then decode.
+/// Picture files previewed as their image: MacPaint documents and QuickTime image files by ClassicMac's decoders, and
+/// every format Egami reads (JPEG, PNG, GIF, BMP, WebP, TIFF, TGA, PSD, ICO, ICNS, AVIF and the rest) by Egami. A file
+/// is taken by its type or its name's extension, or, with no type of its own, by a format's signature; the bytes must
+/// then decode.
 /// </summary>
 internal static class FilePictures
 {
@@ -22,12 +24,18 @@ internal static class FilePictures
 
     private static readonly HashSet<string> CommonTypes = new(StringComparer.Ordinal)
     {
-        "JPEG", "GIFf", "GIF ", "PNGf", "PNG ", "BMP ", "BMPp",
+        "JPEG", "GIFf", "GIF ", "PNGf", "PNG ", "BMP ", "BMPp", "TIFF", "TPIC", "8BPS",
     };
 
-    private static readonly HashSet<string> CommonExtensions = new(StringComparer.OrdinalIgnoreCase)
+    // Every extension the formats Egami reads claim.
+    private static readonly HashSet<string> CommonExtensions = new(
+        EgamiContext.Default.Formats.Where(f => f.Reader is not null).SelectMany(f => f.Extensions), StringComparer.OrdinalIgnoreCase);
+
+    // Formats taken from a file with no type by their signature alone: those whose signature is a real magic number
+    // (TGA has none, so an untyped file is never taken for one).
+    private static readonly HashSet<string> SignedFormats = new(StringComparer.Ordinal)
     {
-        "jpg", "jpeg", "jpe", "gif", "png", "bmp", "webp",
+        "JPEG", "PNG", "GIF", "BMP", "WebP", "TIFF",
     };
 
     /// <summary>A decoded picture file: its PNG, size and format's name.</summary>
@@ -55,51 +63,31 @@ internal static class FilePictures
             if (type == "qtif" || extension is "qtif" or "qti" or "qif")
             {
                 var data = file.DataFork.ToArray();
-                return QuickTimeImageFile.IsQuickTimeImageFile(data) ? Encode(QuickTimeImageFile.Decode(data, SkiaImageCodec.Instance), "QuickTime image") : null;
+                return QuickTimeImageFile.IsQuickTimeImageFile(data) ? Encode(QuickTimeImageFile.Decode(data), "QuickTime image") : null;
             }
 
             var untyped = file.FinderInfo.Type == default || type == "????";
-            if ((type == "TIFF" || extension is "tif" or "tiff" || untyped) && TiffFile.IsTiffFile(file.DataFork.ReadPrefix(4)))
-            {
-                return Encode(TiffFile.Decode(file.DataFork.ToArray(), null, TiffJpeg), "TIFF");
-            }
-
-            if (!CommonTypes.Contains(type) && !(extension is not null && CommonExtensions.Contains(extension)) && !untyped)
+            var named = CommonTypes.Contains(type) || (extension is not null && CommonExtensions.Contains(extension));
+            if (!named && !untyped)
             {
                 return null;
             }
 
-            if (Signature(file.DataFork.ReadPrefix(16)) is not { } format)
+            var bytes = file.DataFork.ToArray();
+            var format = Raster.Probe(bytes).Format;
+            if (!named && !SignedFormats.Contains(format.Name))
             {
                 return null;
             }
 
-            using var bitmap = SKBitmap.Decode(file.DataFork.ToArray());
-            if (bitmap is null)
-            {
-                return null;
-            }
-
-            using var image = SKImage.FromBitmap(bitmap);
-            using var png = image.Encode(SKEncodedImageFormat.Png, 100);
-            return new Picture(png.ToArray(), bitmap.Width, bitmap.Height, format);
+            using var raster = Raster.Load<Rgba8>(bytes, format);
+            return Encode(RgbaBitmap.FromRaster(raster), format.Name);
         }
-        catch (Exception e) when (e is InvalidDataException or NotSupportedException or EndOfStreamException or IOException)
+        catch (Exception e) when (e is EgamiException or InvalidDataException or NotSupportedException or EndOfStreamException or IOException)
         {
             return null;
         }
     }
-
-    // The format a file's first bytes say it is.
-    private static string? Signature(ReadOnlySpan<byte> start) => start switch
-    {
-        [0xFF, 0xD8, 0xFF, ..] => "JPEG",
-        [0x89, (byte)'P', (byte)'N', (byte)'G', ..] => "PNG",
-        [(byte)'G', (byte)'I', (byte)'F', (byte)'8', ..] => "GIF",
-        [(byte)'B', (byte)'M', ..] => "BMP",
-        [(byte)'R', (byte)'I', (byte)'F', (byte)'F', _, _, _, _, (byte)'W', (byte)'E', (byte)'B', (byte)'P', ..] => "WebP",
-        _ => null,
-    };
 
     private static string? Extension(string name)
     {
@@ -107,52 +95,6 @@ internal static class FilePictures
         return dot > 0 && dot < name.Length - 1 ? name[(dot + 1)..].ToLowerInvariant() : null;
     }
 
-    // JPEG-compressed TIFF images, by the platform's JPEG decoder.
-    private static readonly TiffDecodeOptions TiffJpeg = new()
-    {
-        JpegDecoder = jpeg =>
-        {
-            using var bitmap = SKBitmap.Decode(jpeg);
-            return bitmap is null ? null : SkiaImageCodec.ToRgba(bitmap);
-        },
-    };
-
     private static Picture Encode(RgbaBitmap bitmap, string format) =>
         new(PngEncoder.Instance.Encode(bitmap.Width, bitmap.Height, bitmap.Pixels), bitmap.Width, bitmap.Height, format);
-
-    // JPEG, PNG, GIF and BMP images inside QuickTime image files, by the platform's decoders; others are ClassicMac's
-    // own codecs or not decoded.
-    private sealed class SkiaImageCodec : IPictImageCodec
-    {
-        public static readonly SkiaImageCodec Instance = new();
-
-        public RgbaBitmap? Decode(PictImageDescription description, byte[] data)
-        {
-            if (description.CodecType is not ("jpeg" or "png " or "gif " or "WRLE"))
-            {
-                return null;
-            }
-
-            using var bitmap = SKBitmap.Decode(data);
-            return bitmap is null ? null : ToRgba(bitmap);
-        }
-
-        public static RgbaBitmap ToRgba(SKBitmap bitmap)
-        {
-            var result = new RgbaBitmap(bitmap.Width, bitmap.Height);
-            var info = new SKImageInfo(bitmap.Width, bitmap.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
-            var handle = GCHandle.Alloc(result.Pixels, GCHandleType.Pinned);
-            try
-            {
-                using var image = SKImage.FromBitmap(bitmap);
-                image.ReadPixels(info, handle.AddrOfPinnedObject(), info.RowBytes, 0, 0);
-            }
-            finally
-            {
-                handle.Free();
-            }
-
-            return result;
-        }
-    }
 }

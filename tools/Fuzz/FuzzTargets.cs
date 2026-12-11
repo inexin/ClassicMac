@@ -6,6 +6,7 @@ using ClassicMac.Files.Hfs;
 using ClassicMac.Graphics;
 using ClassicMac.Graphics.Pict;
 using ClassicMac.Graphics.QuickDraw;
+using ClassicMac.Graphics.QuickTime;
 using ClassicMac.Resources;
 using ClassicMac.Resources.Decoders;
 using ClassicMac.Resources.Decoders.Code;
@@ -208,22 +209,12 @@ internal static class FuzzTargets
         }
     }
 
-    // A JPEG decoder for the tiff target: a small picture for a stream of even length, none for odd, so JPEG streams
-    // are put together and placed, and refused, as with an application's decoder. Made on first use (see Models).
-    private static readonly Lazy<TiffDecodeOptions> TiffOptions =
-        new(() => new TiffDecodeOptions { JpegDecoder = jpeg => jpeg.Length % 2 == 0 ? new RgbaBitmap(3, 2) : null });
-
-    // TIFF (tiff.md): the first image, every compression and colour model; layouts it does not read are refused with
-    // NotSupportedException, as TiffFile documents.
+    // TIFF as ClassicMac reads it (quicktime.md §5): a QuickTime 'tiff' image through the built-in Egami codec, which
+    // returns null for data it cannot decode; any exception that escapes is a crash.
     private static void Tiff(ReadOnlyMemory<byte> input)
     {
-        try
-        {
-            _ = TiffFile.Decode(input, [], TiffOptions.Value);
-        }
-        catch (NotSupportedException)
-        {
-        }
+        var description = new PictImageDescription("tiff", 1, 1, 32, -1, 72, 72, "");
+        _ = EgamiImageCodec.Instance.Decode(description, input.ToArray());
     }
 
     // A WAV file as the app previews it (sound.md §3.2): made into a 'snd ' as Resource ▸ Import makes one, read back and

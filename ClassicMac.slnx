@@ -8,7 +8,6 @@
     <Project Path="src/ClassicMac.Resources.Decoders/ClassicMac.Resources.Decoders.csproj" />
     <Project Path="src/ClassicMac.Resources/ClassicMac.Resources.csproj" />
     <Project Path="src/ClassicMac.Graphics/ClassicMac.Graphics.csproj" />
-    <Project Path="src/ClassicMac.Graphics.ImageSharp/ClassicMac.Graphics.ImageSharp.csproj" />
     <Project Path="src/ClassicMac.Graphics.SkiaSharp/ClassicMac.Graphics.SkiaSharp.csproj" />
     <Project Path="src/ClassicMac.Formats/ClassicMac.Formats.csproj" />
   </Folder>

@@ -354,20 +354,25 @@ internal sealed class CommandLine(TextWriter output, TextWriter error, Stream? b
         });
         var overwrite = new Option<bool>("--overwrite") { Description = "Write into output folders that already hold files" };
         var imageFormat = ImageFormatOption();
+        var noSystemFonts = NoSystemFontsOption();
+        var iconFiles = new Option<bool>("--icon-files")
+        {
+            Description = "Also write icon families as .icns and cursors as .cur",
+        };
         var loadableFonts = new Option<bool>("--loadable-fonts")
         {
             Description = "Write TrueType fonts so Windows and other modern systems load them (a Windows cmap, names, OS/2 and post added where missing)",
         };
         var command = new Command("extract", "Extract resources into a folder with a manifest")
         {
-            input, outputDir, raw, keepRaw, types, overwrite, screenDepth, noDocuments, loadableFonts, imageFormat,
+            input, outputDir, raw, keepRaw, types, overwrite, screenDepth, noDocuments, loadableFonts, imageFormat, noSystemFonts, iconFiles,
         };
         command.SetAction(result =>
         {
             var chosen = result.GetValue(types) is { Length: > 0 } list
                 ? list.Select(FourCC.FromString).ToHashSet()                  // the validator above refused any other
                 : null;
-            var decodeOptions = DecodeOptionsFrom(result, screenDepth, imageFormat) with { LoadableFonts = result.GetValue(loadableFonts) };
+            var decodeOptions = DecodeOptionsFrom(result, screenDepth, noSystemFonts, imageFormat) with { LoadableFonts = result.GetValue(loadableFonts), IconFiles = result.GetValue(iconFiles) };
             var decode = !result.GetValue(raw);
             return new ExtractCommand(output, error).Run(
                 result.GetRequiredValue(input), result.GetValue(outputDir),
@@ -399,15 +404,16 @@ internal sealed class CommandLine(TextWriter output, TextWriter error, Stream? b
         var screenDepth = ScreenDepthOption();
         var overwrite = new Option<bool>("--overwrite") { Description = "Write into an output folder that already holds files" };
         var imageFormat = ImageFormatOption();
+        var noSystemFonts = NoSystemFontsOption();
         var command = new Command("convert", "Convert the documents inside the input: DOCMaker, SimpleText and Word to HTML folders, AIFF sounds to WAV, PDFs written out as .pdf")
         {
-            input, outputDir, overwrite, screenDepth, imageFormat,
+            input, outputDir, overwrite, screenDepth, imageFormat, noSystemFonts,
         };
         command.SetAction(result => new ConvertCommand(output, error).Run(
             result.GetRequiredValue(input), result.GetValue(outputDir),
-            ClassicMac.Resources.Decoders.ResourceDecoders.CreateDocumentConverters(DecodeOptionsFrom(result, screenDepth, imageFormat)), ReadOptionsFrom(result),
+            ClassicMac.Resources.Decoders.ResourceDecoders.CreateDocumentConverters(DecodeOptionsFrom(result, screenDepth, noSystemFonts, imageFormat)), ReadOptionsFrom(result),
             ContainerOptionsFrom(result), result.GetValue(overwrite), result.GetValue(strict), result.GetValue(quiet),
-            ClassicMac.Resources.Decoders.ResourceDecoders.CreateDocumentConvertersFor(DecodeOptionsFrom(result, screenDepth, imageFormat))));
+            ClassicMac.Resources.Decoders.ResourceDecoders.CreateDocumentConvertersFor(DecodeOptionsFrom(result, screenDepth, noSystemFonts, imageFormat))));
         return command;
     }
 
@@ -714,8 +720,16 @@ internal sealed class CommandLine(TextWriter output, TextWriter error, Stream? b
         return format;
     }
 
-    private ClassicMac.Resources.Decoders.DecodeOptions DecodeOptionsFrom(ParseResult result, Option<int> screenDepth, Option<string>? imageFormat = null) => ClassicMac.Resources.Decoders.DecodeOptions.Default with
+    // --no-system-fonts: picture text no bitmap font draws is left out instead of drawn in the installed fonts.
+    private static Option<bool> NoSystemFontsOption() => new("--no-system-fonts")
     {
+        Description = "Do not draw pictures' text in the installed fonts (text no bitmap font draws is left out, so the output does not depend on the machine)",
+    };
+
+    private ClassicMac.Resources.Decoders.DecodeOptions DecodeOptionsFrom(ParseResult result, Option<int> screenDepth, Option<bool> noSystemFonts, Option<string>? imageFormat = null) => ClassicMac.Resources.Decoders.DecodeOptions.Default with
+    {
+        // Pictures carry no fonts: their text is drawn in the installed fonts by default (the library's default is none).
+        TextFallback = result.GetValue(noSystemFonts) ? null : ClassicMac.Graphics.QuickDraw.EgamiTextFallback.System,
         ImageEncoder = imageFormat is not null && result.GetValue(imageFormat) == "webp"
             ? ClassicMac.Resources.Decoders.Images.WebPEncoder.Instance
             : ClassicMac.Resources.Decoders.Images.PngEncoder.Instance,

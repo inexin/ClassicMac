@@ -10,7 +10,7 @@ how the drawing comes out, pixel for pixel, is [quickdraw.md](quickdraw.md), and
 | | |
 | --- | --- |
 | Identified by | `PICT` resources; files of type `PICT`, extensions `.pict`, `.pct`, `.pic`. A non-empty picFrame at +$02 and the version opcode at +$0A: `11 01` (version 1) or `00 11 02 FF 0C 00` (version 2); in a file, the same at +$200 (§2.1) |
-| ClassicMac | Reads and writes; `ClassicMac.Graphics.Pict` (`PictReader`, `PictHeader`, `PictWriter`), the ImageSharp and SkiaSharp adapters |
+| ClassicMac | Reads and writes; `ClassicMac.Graphics.Pict` (`PictReader`, `PictHeader`, `PictWriter`), the SkiaSharp adapter |
 | Verified against | Mac OS 9.0 in SheepShaver (the golden pictures, and the rules tagged [Verified]) |
 | Sources | *Inside Macintosh: Imaging With QuickDraw*, Appendix A; the 68k ROM's DrawPicture (ROM `$077D`); Mac OS 9.0's native QuickDraw. Other readers (behaviour only): Executor |
 
@@ -603,10 +603,16 @@ Picture recording (§3.3) differs [Code: 68k ROM $077D] [Code: Mac OS 9.0 QuickD
 - **Importing an image** (`ImageImport.WritePicture`, the editor's Import Image): the image is composited over white
   (a picture has no transparency), then written as §3 without the file header: indexed at the smallest depth (1, 2, 4
   or 8 bits) that holds its colours, else 32-bit direct (`Rgb888`). [ClassicMac]
-- **Adapters:** the ImageSharp adapter registers the format (`PictFormat`: extensions `pict`, `pct`, `pic`; MIME
-  `image/x-pict`, `image/pict`) with a decoder, an encoder and two detectors (one past the 512-byte header, one for
-  bare pictures), and reports the picture's resolution and ICC profile as metadata; unreadable data becomes
-  `InvalidImageContentException`. The SkiaSharp adapter's `PictSkia` decodes to an unpremultiplied `SKBitmap` or an
+- **As an Egami format:** `PictFormat.Info` (name `PICT`, extensions `pict`, `pct`, `pic`), registered on an
+  `EgamiContext` by `WithPict()` or `WithClassicMacFormats()`, so `Raster.Load`, `Probe` and `Save` handle pictures.
+  Probing takes a `.pict` file (`IsPictFile`, §2.1) or a bare version 2 picture (its version and header opcodes); a
+  bare version 1 picture, whose two-byte version opcode is too weak a signature, is read only when the format is named.
+  `Probe` gives the canvas size from the header without drawing. The context's limits are checked before drawing, and
+  `PictFormatReaderOptions.Picture` passes `PictDecodeOptions`. Truncated or invalid data and a header that is no
+  picture's are Egami's `CorruptDataException`; an unsupported pixel format stays `NotSupportedException`. Saving
+  writes §3 through `PictWriter`, with `PictFormatWriterOptions.Picture` as the `PictWriteOptions` (by default 32-bit
+  with the file header). [ClassicMac]
+- **Adapters:** the SkiaSharp adapter's `PictSkia` decodes to an unpremultiplied `SKBitmap` or an
   `SKImage`, `DecodeAny` tries QTIF, PICT and MacPaint, and `Encode` writes §3. [ClassicMac]
 
 - **Recording** (§3.3, §4.3): `PictureRecorder.OpenPicture`/`OpenCPicture` and `ClosePicture` record a
@@ -653,8 +659,11 @@ resource ([export-manifest.md](../output/export-manifest.md)), it reports:
     pixel-identical.
   - `WriterTests`: every format round-trips; incompressible 32-bit rows stay readable by Mac OS 9; the plain BitMap;
     palettes; resolution and picFrame; ICC across several comments; strips; a bare picture.
-  - `StreamDecodingTests`, `ImageSharpPluginTests`, `SkiaSharpPluginTests`: streams, the adapters' detection,
-    metadata, truncated data and encoding.
+  - `StreamDecodingTests`, `SkiaSharpPluginTests`: streams, the adapter's detection, truncated data and encoding.
+  - `EgamiFormatTests`: through Egami, `.pict` files and bare version 2 pictures probe and load pixel-identical to
+    `PictReader`, a bare version 1 picture loads when named, the size comes from the header, options reach the
+    decoder, streams, files and async loads work and cancel, damaged data and the context's limits give Egami's
+    exceptions, and saved pictures (with and without the file header) read back exactly.
 
 ## 8. Not covered
 

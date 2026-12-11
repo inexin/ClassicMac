@@ -2,17 +2,16 @@
 
 Classic Mac OS graphics that draw exactly the pixels a Macintosh draws: a software QuickDraw, QuickDraw PICT pictures
 (version 1, version 2 and extended version 2) read and written, QuickTime still images, MacPaint documents and the
-Font Manager's resources. One package on ClassicMac.Core, with a namespace per layer; the adapters for ImageSharp and
-SkiaSharp are separate packages.
+Font Manager's resources. One package on ClassicMac.Core and [Egami](https://github.com/inexin/Egami) (MIT; the image
+formats that are not the Mac's own), with a namespace per layer; the SkiaSharp adapter is a separate package.
 
 | Package or namespace | What it is |
 |---|---|
-| `ClassicMac.Graphics` | The base: the RGBA `RgbaBitmap`, colours, PixMaps, standard colour tables, PackBits, MacPaint documents, TIFF images. |
+| `ClassicMac.Graphics` | The base: the RGBA `RgbaBitmap`, colours, PixMaps, standard colour tables, PackBits, MacPaint documents. |
 | `ClassicMac.Graphics.Fonts` | Bitmap strikes (`NFNT`/`FONT`), families (`FOND`), font colour tables, TrueType `sfnt` data ([bitmap-fonts.md](https://github.com/inexin/ClassicMac/blob/main/docs/formats/resources/bitmap-fonts.md), [font-families.md](https://github.com/inexin/ClassicMac/blob/main/docs/formats/resources/font-families.md), [outline-fonts.md](https://github.com/inexin/ClassicMac/blob/main/docs/formats/resources/outline-fonts.md)). |
 | `ClassicMac.Graphics.QuickTime` | QuickTime still images: the codecs, the codec hook, QTIF files. |
 | `ClassicMac.Graphics.QuickDraw` | The software QuickDraw that draws everything (Mac OS 9 or the 68k ROM), text, screen depths. |
 | `ClassicMac.Graphics.Pict` | `PictReader` decodes to an RGBA `RgbaBitmap` (`Read` also gives the `PictInfo`); `PictWriter` writes pictures; `PictHeader` detects pictures and reads their header. |
-| `ClassicMac.Graphics.ImageSharp` | [ImageSharp](https://github.com/SixLabors/ImageSharp) format plugin on top of the core: detection, decoding, encoding, `SaveAsPict`. |
 | `ClassicMac.Graphics.SkiaSharp` | [SkiaSharp](https://github.com/mono/SkiaSharp) integration: decode to `SKBitmap`/`SKImage`, encode `SKBitmap`/`SKPixmap`, `SaveAsPict`. |
 
 ## Decoding and encoding
@@ -25,6 +24,32 @@ PictWriter.Write(stream, bitmap);                                       // 24-bi
 PictWriter.Write(stream, bitmap, new PictWriteOptions { Format = PictPixelFormat.Indexed8, Palette = colors,
     HorizontalResolution = 144, VerticalResolution = 144, IccProfile = icc });
 ```
+
+## Egami
+
+`RgbaBitmap.AsRaster()` gives an Egami `Raster<Rgba8>` over the bitmap's own pixels, without copying, so anything
+Egami does (save as PNG, WebP or AVIF, resize, filter) works on a decoded picture:
+
+```csharp
+RgbaBitmap bitmap = PictReader.Decode(bytes);
+using Raster<Rgba8> raster = bitmap.AsRaster();
+raster.Save("picture.webp");
+```
+
+The Mac's own formats plug into Egami: `WithClassicMacFormats()` registers PICT (`PictFormat`, read and written, with
+or without the 512-byte file header), QuickTime image files (`QuickTimeImageFormat`) and MacPaint documents
+(`MacPaintFormat`) on an `EgamiContext` (or one at a time: `WithPict()`, `WithQuickTimeImage()`, `WithMacPaint()`):
+
+```csharp
+EgamiContext context = EgamiContext.Default.WithClassicMacFormats();
+using Raster<Rgba8> picture = Raster.Load<Rgba8>("Picture.pict", context);
+picture.Save("Picture.png");
+using var image = Raster.Load<Rgba8>("photo.png");
+image.Save("photo.pict", PictFormat.Info);
+```
+
+`PictFormatReaderOptions` passes `PictDecodeOptions` (QuickDraw version, screen depth, fonts, text fallback, the codec
+for QuickTime images); `PictFormatWriterOptions` passes `PictWriteOptions`.
 
 ## Drawing
 
@@ -56,17 +81,16 @@ port.CopyBits(PixMap.FromBitMap(icon, 4, new MacRect(0, 0, 32, 32)), new MacRect
   file or an application), text is drawn by the Font Manager and character generator: font and size substitution,
   bold, italic, underline, outline, shadow, condense, extend, space and character extra, fractional widths, text
   ratios, font-name mapping, pen fractions, and color bitmap fonts. No Apple fonts are included; without a matching font (or for
-  TrueType-only families), text goes to an `ITextFallback` (the ImageSharp plugin renders it with SixLabors.Fonts).
+  TrueType-only families), text goes to an `ITextFallback`: `EgamiTextFallback` draws it with TrueType or OpenType
+  faces through Egami.Fonts (`EgamiTextFallback.System` for the installed fonts, Charcoal or Chicago first when present),
+  and the SkiaSharp adapter renders it with Skia. None is used unless given (`PictDecodeOptions.TextFallback`).
 - **QuickTime images**: `raw `, `rle ` (Animation), `rpza` (Road Pizza), `smc ` (Graphics), `cvid` (Cinepak), `8BPS`,
-  `yuv2`, `YVU9`, `tga ` and `PNTG` are decoded by the core; others go to an `IPictImageCodec`. A decoded image skips
-  the picture's "QuickTime is required" fallback.
-- **TIFF images**: `TiffFile` decodes the first image of a TIFF file (either byte order; strips or tiles, chunky
-  or planar; uncompressed, PackBits, LZW, Deflate, the Mac's ThunderScan, CCITT fax, JPEG through a decoder you pass
-  in, and SGILog; bilevel, grey, palette, RGB with alpha, CMYK, YCbCr, L\*a\*b\* and LogLuv; integer and
-  floating-point samples) ([tiff.md](https://github.com/inexin/ClassicMac/blob/main/docs/formats/graphics/tiff.md)).
+  `yuv2`, `YVU9`, `tga ` and `PNTG` are decoded by the core; others go to an `IPictImageCodec`, by default
+  `EgamiImageCodec` (`jpeg`, `png `, `gif `, `tiff`, `webp` and `WRLE` through Egami's readers). A decoded image skips
+  the picture's "QuickTime is required" fallback. `RgbaBitmap.FromRaster` turns any Egami raster into a bitmap, so a
+  TIFF or any other file Egami reads can be drawn with `CopyBits`.
 - **QuickTime image files and MacPaint documents**: `QuickTimeImageFile` decodes standalone QTIF files (with their
-  resolution and ICC profile) and `MacPaintFile` decodes MacPaint (PNTG) documents, MacBinary-wrapped or not. The
-  ImageSharp plugin registers both formats for loading.
+  resolution and ICC profile) and `MacPaintFile` decodes MacPaint (PNTG) documents, MacBinary-wrapped or not.
 - **Icons, cursors and patterns**: `QuickDrawResources` decodes the QuickDraw image resources of classic Mac OS resource
   forks (`ICON`, `ICN#`, `ics#`, `icm#`, `SICN`, `icl4/8`, `ics4/8`, `icm4/8`, `cicn`, `CURS`, `crsr`, `PAT `,
   `PAT#`, `ppat`, `ppt#`) from each resource's bytes, with the system's loading rules (computed masks for icon lists
@@ -97,6 +121,6 @@ The format and every rendering rule the library follows are specified in [pict.m
 [patterns.md](https://github.com/inexin/ClassicMac/blob/main/docs/formats/resources/patterns.md)),
 in enough detail to write a compatible decoder and encoder without reading the source.
 
-The adapters: [ClassicMac.Graphics.ImageSharp](https://github.com/inexin/ClassicMac/tree/main/src/ClassicMac.Graphics.ImageSharp) and [ClassicMac.Graphics.SkiaSharp](https://github.com/inexin/ClassicMac/tree/main/src/ClassicMac.Graphics.SkiaSharp).
+The adapter: [ClassicMac.Graphics.SkiaSharp](https://github.com/inexin/ClassicMac/tree/main/src/ClassicMac.Graphics.SkiaSharp).
 
 Part of [ClassicMac](https://github.com/inexin/ClassicMac) (formerly QuickDraw.Pict). MIT.

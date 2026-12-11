@@ -91,9 +91,12 @@ None.
 - The patterns are not read. [ClassicMac]
 - Rows missing from a truncated document stay white. A document of 512 bytes or fewer after any MacBinary header, or
   whose first row does not unpack, is refused with `NotSupportedException`. [ClassicMac]
-- The ImageSharp adapter registers the format (`MacPaintFormat`: extensions `pntg`, `pnt`, `mac`; MIME
-  `image/x-macpaint`) and reports 72 dpi; its detector looks at the first 592 bytes. The SkiaSharp adapter's
-  `PictSkia.DecodeAny` tries the format after QTIF and PICT. [ClassicMac]
+- As an Egami format: `MacPaintFormat.Info` (name `MacPaint`, extensions `mac`, `pntg`, `pnt`, read only), registered
+  by `WithMacPaint()` or `WithClassicMacFormats()`. It probes with `IsMacPaintFile` (§2.1) over the first 800 bytes (a
+  MacBinary header, the document header and the first row), gives 576 × 720 without decoding, and refuses what
+  `Decode` refuses with Egami's `CorruptDataException`; a truncated document loads with its missing rows white.
+  [ClassicMac]
+- The SkiaSharp adapter's `PictSkia.DecodeAny` tries the format after QTIF and PICT. [ClassicMac]
 
 ## 6. Diagnostics
 
@@ -105,9 +108,11 @@ exception (§5).
 Hand-built documents only; no document made by MacPaint is in the repository.
 
 - `MacImageFileTests` (`tests/ClassicMac.Graphics.Tests`): a document decodes black on white; a MacBinary wrapper is
-  skipped; the ImageSharp adapter loads a document and does not take PICT data for one.
+  skipped; PICT data is not taken for a document.
 - `StreamDecodingTests`: a document read from a stream matches the bytes; short documents fail alike from bytes and
   streams.
+- `EgamiFormatTests`: a document probes and loads through Egami, pixel-identical to `MacPaintFile`, also into a
+  grey raster; a short document is `CorruptDataException`, a truncated one loads with white rows.
 - The QuickTime `PNTG` codec has no test of its own.
 
 ## 8. Not covered

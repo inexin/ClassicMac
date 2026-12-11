@@ -300,12 +300,12 @@ public class WindowTests
         File.WriteAllBytes(path, ClassicMac.Resources.Decoders.Images.PngEncoder.Instance.Encode(2, 2, rgba));
         try
         {
-            var image = new ClassicMac.App.Services.AvaloniaImageReader().Read(path);
+            var image = new ClassicMac.App.Services.EgamiImageReader().Read(path);
             Assert.Equal((2, 2), (image.Width, image.Height));
             Assert.Equal(new byte[] { 255, 0, 0, 255 }, image.Pixels[..4]);
             Assert.Equal(new byte[] { 10, 200, 30, 255 }, image.Pixels[12..]);
             Assert.Equal(128, image.Pixels[7]);
-            Assert.InRange(image.Pixels[6], 253, 255);                                  // premultiplied and back
+            Assert.Equal(255, image.Pixels[6]);                                         // straight alpha, exact
             Assert.Equal(0, image.Pixels[11]);
         }
         finally

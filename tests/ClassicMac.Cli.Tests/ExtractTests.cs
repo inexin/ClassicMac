@@ -200,4 +200,57 @@ public class ExtractTests : IDisposable
         Assert.Equal("WEBPVP8L", System.Text.Encoding.ASCII.GetString(webp, 8, 8));
         Assert.Equal(ExitCodes.Usage, Run("extract", input, "-o", Path.Combine(folder, "gif"), "--image-format", "gif").Code);
     }
+
+    // Picture text no bitmap font draws is drawn in the installed fonts (EgamiTextFallback.System), unless
+    // --no-system-fonts says not to. The default's ink is only asserted where the machine has a font to draw with.
+    [Fact]
+    public void Picture_text_is_drawn_in_the_installed_fonts_unless_no_system_fonts()
+    {
+        var input = Path.Combine(folder, "Text.rsrc");
+        // Version 1, frame (0,0)–(40,40): TxFont 3, TxSize 24, LongText "MM" at (v 30, h 2), end.
+        byte[] picture = [0, 0, 0, 0, 0, 0, 0, 40, 0, 40, 0x11, 0x01, 0x03, 0, 3, 0x0D, 0, 24, 0x28, 0, 30, 0, 2, 2, (byte)'M', (byte)'M', 0xFF];
+        File.WriteAllBytes(input, Fork(("PICT", 128, null, picture)));
+
+        Assert.Equal(ExitCodes.Success, Run("extract", input, "-o", Path.Combine(folder, "fonts")).Code);
+        Assert.Equal(ExitCodes.Success, Run("extract", input, "-o", Path.Combine(folder, "none"), "--no-system-fonts").Code);
+
+        var installed = ClassicMac.Graphics.QuickDraw.EgamiTextFallback.System.Match(new(3, 0, 24)) is not null;
+        Assert.Equal(installed, Ink(Path.Combine(folder, "fonts", "PICT", "128.png")) > 0);
+        Assert.Equal(0, Ink(Path.Combine(folder, "none", "PICT", "128.png")));
+    }
+
+    // With --icon-files, extract also writes cursors as .cur and icon families as .icns (DecodeOptions.IconFiles).
+    [Fact]
+    public void Cursors_and_icon_families_are_also_written_as_cur_and_icns_with_icon_files()
+    {
+        var input = Path.Combine(folder, "Icons.rsrc");
+        byte[] curs = [.. Enumerable.Repeat((byte)0xFF, 64), 0, 3, 0, 5];
+        byte[] large = [.. Enumerable.Repeat((byte)0xF0, 128), .. Enumerable.Repeat((byte)0xFF, 128)];
+        byte[] icns = [.. "icns"u8, 0, 0, 0x01, 0x10, .. "ICN#"u8, 0, 0, 0x01, 0x08, .. large];
+        File.WriteAllBytes(input, Fork(("CURS", 128, null, curs), ("icns", 128, null, icns)));
+
+        Assert.Equal(ExitCodes.Success, Run("extract", input, "-o", Path.Combine(folder, "with"), "--icon-files").Code);
+        Assert.Equal(ExitCodes.Success, Run("extract", input, "-o", Path.Combine(folder, "without")).Code);
+
+        Assert.True(File.Exists(Path.Combine(folder, "with", "CURS", "128.cur")));
+        Assert.True(File.Exists(Path.Combine(folder, "with", "icns", "128.icns")));
+        Assert.False(File.Exists(Path.Combine(folder, "without", "CURS", "128.cur")));
+        Assert.False(File.Exists(Path.Combine(folder, "without", "icns", "128.icns")));
+        Assert.True(File.Exists(Path.Combine(folder, "without", "CURS", "128.png")));
+    }
+
+    private static int Ink(string png)
+    {
+        using var raster = Egami.Raster.Load<Egami.Pixels.Rgba8>(png);
+        var ink = 0;
+        for (var y = 0; y < raster.Height; y++)
+        {
+            foreach (var pixel in raster.Row(y))
+            {
+                ink += pixel.A == 255 && pixel.R < 128 ? 1 : 0;
+            }
+        }
+
+        return ink;
+    }
 }

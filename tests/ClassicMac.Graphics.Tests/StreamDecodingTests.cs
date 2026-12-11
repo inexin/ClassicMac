@@ -1,12 +1,8 @@
 using System.Text;
 using ClassicMac.Graphics;
-using ClassicMac.Graphics.ImageSharp;
 using ClassicMac.Graphics.Pict;
 using ClassicMac.Graphics.QuickTime;
 using ClassicMac.Graphics.SkiaSharp;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.PixelFormats;
 using SkiaSharp;
 using Xunit;
 
@@ -16,16 +12,6 @@ namespace ClassicMac.Graphics.Tests;
 // non-seekable streams that hand out a byte at a time, from the stream's current position, leaving it open.
 public class StreamDecodingTests
 {
-    private static readonly Configuration Config = CreateConfiguration();
-    private static readonly DecoderOptions Options = new() { Configuration = Config };
-
-    private static Configuration CreateConfiguration()
-    {
-        var configuration = Configuration.Default.Clone();
-        configuration.Configure(new PictConfigurationModule());
-        return configuration;
-    }
-
     // Non-seekable; at most `chunk` bytes a read; records disposal.
     private sealed class TrickleStream(byte[] data, int chunk = 1) : Stream
     {
@@ -295,7 +281,7 @@ public class StreamDecodingTests
             ClassicMac.Graphics.MacPaintFile.Decode(new TrickleStream(MacPaint()), new CancellationToken(true)));
     }
 
-    // ---- ImageSharp ----
+    // ---- Every format ----
 
     public static TheoryData<string> AllFormats() => new() { "PICT", "QTIF", "MacPaint" };
 
@@ -305,49 +291,6 @@ public class StreamDecodingTests
         "QTIF" => QuickTimeFile("plain"),
         _ => MacPaint(),
     };
-
-    [Theory]
-    [MemberData(nameof(AllFormats))]
-    public void ImageSharp_decodes_from_the_streams_position_and_leaves_it_open(string format)
-    {
-        var data = File(format);
-        using var expected = Image.Load<Rgba32>(Options, data);
-        var stream = new MemoryStream([.. "prefix"u8, .. data]) { Position = 6 };
-        using var image = Image.Load<Rgba32>(Options, stream);
-        Assert.Equal(expected.Metadata.DecodedImageFormat, image.Metadata.DecodedImageFormat);
-        Assert.True(image.DangerousTryGetSinglePixelMemory(out var actualPixels));
-        Assert.True(expected.DangerousTryGetSinglePixelMemory(out var expectedPixels));
-        Assert.True(expectedPixels.Span.SequenceEqual(actualPixels.Span));
-        Assert.True(stream.CanRead);
-
-        using var trickled = Image.Load<Rgba32>(Options, new TrickleStream(data, chunk: 5));
-        Assert.Equal((expected.Width, expected.Height), (trickled.Width, trickled.Height));
-    }
-
-    [Fact]
-    public void ImageSharp_identifies_a_QuickTime_file_from_its_atoms()
-    {
-        byte[] file = [.. Atom("idsc", Description(2, 1)), .. Atom("free", new byte[3]), .. Atom("idat", Pixels), .. Atom("iicc", [1, 2])];
-        var info = Image.Identify(Options, new MemoryStream(file));
-        Assert.Equal((2, 1), (info.Width, info.Height));
-        Assert.Equal(144, info.Metadata.HorizontalResolution);
-        Assert.Equal(72, info.Metadata.VerticalResolution);
-        Assert.NotNull(info.Metadata.IccProfile);
-    }
-
-    [Theory]
-    [MemberData(nameof(AllFormats))]
-    public async Task ImageSharp_decoding_can_be_cancelled(string format)
-    {
-        var decoder = format switch
-        {
-            "PICT" => (IImageDecoder)PictDecoder.Instance,
-            "QTIF" => QuickTimeImageDecoder.Instance,
-            _ => MacPaintDecoder.Instance,
-        };
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            decoder.DecodeAsync<Rgba32>(Options, new MemoryStream(File(format)), new CancellationToken(true)));
-    }
 
     // ---- SkiaSharp ----
 
