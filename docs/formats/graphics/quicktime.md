@@ -293,10 +293,14 @@ None.
 
 ## 5. ClassicMac
 
-- The built-in codecs are `raw `, `rle `, `rpza`, `smc `, `cvid`, `8BPS`, `yuv2`, `YVU9`, `tga ` and `PNTG`. Any
-  other goes to the caller's `IPictImageCodec` (`PictDecodeOptions.ImageCodec`, or the codec passed to
-  `QuickTimeImageFile.Decode`). A codec returns null for data it cannot decode, and corrupt data in a built-in codec
-  counts as undecodable. [ClassicMac]
+- The built-in codecs are `raw `, `rle `, `rpza`, `smc `, `cvid`, `8BPS`, `yuv2`, `YVU9`, `tga ` and `PNTG`; `tga `
+  (§2.13) is read by Egami's TGA reader. Any other goes to the caller's `IPictImageCodec` (`PictDecodeOptions.ImageCodec`,
+  or the codec passed to `QuickTimeImageFile.Decode`), or, when none is given, to `EgamiImageCodec`. A codec returns
+  null for data it cannot decode, and corrupt data in a built-in codec counts as undecodable. [ClassicMac]
+- `EgamiImageCodec` reads `jpeg`, `png `, `gif `, `tiff` and `webp` (§2.15) as whole files of that format with Egami's
+  reader for it (never by sniffing), and `WRLE` as a Windows BMP stored without its file header: it rebuilds a
+  14-byte BITMAPFILEHEADER and a 12-byte BITMAPCOREHEADER from the description's width, height and depth. Any Egami
+  error, or a layout Egami does not read, gives null, so the fallback drawing shows. [ClassicMac]
 - The SkiaSharp adapter's `SkiaImageCodec` decodes what Skia reads (PNG, JPEG and
   others) and leaves TIFF to the picture's fallback. [ClassicMac]
 - The matte is skipped and not applied; rotation and skew are not modelled: the image is drawn into its bounding box.
@@ -336,6 +340,8 @@ Hand-built images only; no picture or QTIF file made by QuickTime is in the repo
   alike.
 - `PictParserTests`: a QuickTime opcode without codec support is skipped by its length.
 - `SkiaSharpPluginTests`: the Skia codec decodes PNG and leaves TIFF to the fallback.
+- `QuickTimeTests`: with no codec given, PNG, GIF, TIFF, lossless WebP and JPEG images decode through Egami; `WRLE`
+  decodes as a headerless BMP; other codecs and damaged data give null.
 
 ## 8. Not covered
 
@@ -343,7 +349,7 @@ Hand-built images only; no picture or QTIF file made by QuickTime is in the repo
 - The placement of `$8201` under a matrix other than the identity was not checked against QuickTime.
 - On indexed screens the Image Compression Manager's codecs dither to the screen themselves; ClassicMac draws the
   decoded image through CopyBits instead ([quickdraw.md §4.6](quickdraw.md#46-screen-depths)).
-- Codecs beyond the built-in ones, without a caller's codec.
+- Codecs beyond the built-in ones and Egami's formats, without a caller's codec.
 
 ## 9. References
 
@@ -354,5 +360,6 @@ Hand-built images only; no picture or QTIF file made by QuickTime is in the repo
    Apple's documentation.
 4. Truevision, *Truevision TGA File Format Specification*, version 2.0. The format author's documentation.
 5. JPEG File Interchange Format, version 1.02 (the YCbCr conversion). A standard.
-6. FFmpeg, its `rpza`, `smc`, `qtrle`, `cinepak`, `8bps` and raw video decoders. LGPL-2.1 or later; behaviour
+6. Egami (MIT), <https://github.com/inexin/Egami>: the readers behind `tga ` and `EgamiImageCodec`.
+7. FFmpeg, its `rpza`, `smc`, `qtrle`, `cinepak`, `8bps` and raw video decoders. LGPL-2.1 or later; behaviour
    reference only, no code used.

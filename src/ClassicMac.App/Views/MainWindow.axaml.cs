@@ -59,7 +59,7 @@ internal sealed partial class MainWindow : Window, IFilePicker
             model.Drafts.ChangeRefused += OnChangeRefused;
             model.HexFind.HexLineShown -= OnHexLineShown;
             model.HexFind.HexLineShown += OnHexLineShown;
-            model.AttachPlatform(new AppPlatform(this, new EditDialogs(this), new AvaloniaImageReader(), audio, shell));
+            model.AttachPlatform(new AppPlatform(this, new EditDialogs(this), new EgamiImageReader(), audio, shell));
             if (!ReferenceEquals(boundPanel, model.DiagnosticsPanel))
             {
                 boundPanel = model.DiagnosticsPanel;

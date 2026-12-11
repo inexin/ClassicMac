@@ -24,4 +24,18 @@ public sealed class RgbaBitmapTests
         Assert.Equal(new RgbaColor(1, 2, 3, 4), bitmap[1, 0]);
         Assert.Equal(new RgbaColor(10, 20, 30, 40), bitmap[2, 1]);
     }
+
+    [Fact]
+    public void FromRaster_copies_and_converts_to_rgba()
+    {
+        using var rgba = Raster.Create(2, 1, new Rgba8(1, 2, 3, 4));
+        var copy = RgbaBitmap.FromRaster(rgba);
+        rgba.Row(0)[0] = default;
+        Assert.Equal(new RgbaColor(1, 2, 3, 4), copy[0, 0]);
+
+        using var rgb = Raster.Create(1, 2, new Rgb8(10, 20, 30));
+        var opaque = RgbaBitmap.FromRaster(rgb);
+        Assert.Equal((1, 2), (opaque.Width, opaque.Height));
+        Assert.Equal(new RgbaColor(10, 20, 30, 255), opaque[0, 1]);
+    }
 }

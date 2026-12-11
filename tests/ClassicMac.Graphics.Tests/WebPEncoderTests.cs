@@ -1,6 +1,6 @@
+using System.Runtime.InteropServices;
 using ClassicMac.Core;
 using ClassicMac.Resources.Decoders.Images;
-using System.Runtime.InteropServices;
 using Egami;
 using Egami.Formats.Webp;
 using Egami.Pixels;

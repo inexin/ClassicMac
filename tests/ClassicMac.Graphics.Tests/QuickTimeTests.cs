@@ -6,6 +6,7 @@ using ClassicMac.Graphics.QuickTime;
 using ClassicMac.Graphics.SkiaSharp;
 using ClassicMac.Resources.Decoders.Images;
 using Egami;
+using Egami.Formats;
 using Egami.Formats.Png;
 using Egami.Pixels;
 using Xunit;
@@ -151,6 +152,64 @@ public class QuickTimeTests
         var bmp = Draw(2, 1, b => b.Bytes(QuickTimeOpcode("png ", 2, 1, 32, ms.ToArray())),
             new PictDecodeOptions { ImageCodec = new SkiaImageCodec() });
         Assert.Equal(new[] { Red, Blue }, new[] { bmp[0, 0], bmp[1, 0] });
+    }
+
+    private static byte[] Encoded(FormatInfo format, params Rgba8[] row)
+    {
+        using var raster = Raster.Create<Rgba8>(row.Length, 1);
+        row.CopyTo(raster.Row(0));
+        using var ms = new MemoryStream();
+        raster.Save(ms, format, format == Egami.Formats.Webp.WebpFormat.Info ? new Egami.Formats.Webp.WebpWriterOptions { Lossless = true } : null);
+        return ms.ToArray();
+    }
+
+    [Theory]
+    [InlineData("png ")]
+    [InlineData("gif ")]
+    [InlineData("tiff")]
+    [InlineData("webp")]
+    public void Without_a_codec_Egami_decodes_the_file_formats(string type)
+    {
+        var format = type switch
+        {
+            "png " => PngFormat.Info,
+            "gif " => Egami.Formats.Gif.GifFormat.Info,
+            "tiff" => Egami.Formats.Tiff.TiffFormat.Info,
+            _ => Egami.Formats.Webp.WebpFormat.Info,
+        };
+        var bmp = Draw(2, 1, b => b.Bytes(QuickTimeOpcode(type, 2, 1, 32, Encoded(format, new(255, 0, 0, 255), new(0, 0, 255, 255)))));
+        Assert.Equal(new[] { Red, Blue }, new[] { bmp[0, 0], bmp[1, 0] });
+    }
+
+    [Fact]
+    public void Without_a_codec_Egami_decodes_jpeg()
+    {
+        using var raster = Raster.Create(16, 16, new Rgba8(0, 0, 255, 255));
+        using var ms = new MemoryStream();
+        raster.Save(ms, Egami.Formats.Jpeg.JpegFormat.Info);
+        var bmp = Draw(16, 16, b => b.Bytes(QuickTimeOpcode("jpeg", 16, 16, 24, ms.ToArray())));
+        Assert.InRange(bmp[8, 8].B, 250, 255);
+        Assert.InRange(bmp[8, 8].R, 0, 5);
+    }
+
+    // WRLE: a BMP without its file header; the codec rebuilds a BITMAPFILEHEADER and BITMAPCOREHEADER from the
+    // description. 24-bit rows, bottom up, padded to 4 bytes, BGR.
+    [Fact]
+    public void EgamiImageCodec_decodes_WRLE_as_a_headerless_BMP()
+    {
+        byte[] rows = [0, 0, 255, 255, 0, 0, 0, 0, /* bottom: red, blue */ 0, 255, 0, 0, 255, 0, 0, 0 /* top: green, green */];
+        var bmp = EgamiImageCodec.Instance.Decode(new PictImageDescription("WRLE", 2, 2, 24, -1, 72, 72, ""), rows)!;
+        Assert.Equal(new[] { Green, Green, Red, Blue }, new[] { bmp[0, 0], bmp[1, 0], bmp[0, 1], bmp[1, 1] });
+    }
+
+    [Fact]
+    public void EgamiImageCodec_returns_null_for_other_codecs_and_damaged_data()
+    {
+        var codec = EgamiImageCodec.Instance;
+        Assert.Null(codec.Decode(new PictImageDescription("zzzz", 2, 1, 32, -1, 72, 72, ""), [1, 2, 3]));
+        Assert.Null(codec.Decode(new PictImageDescription("png ", 2, 1, 32, -1, 72, 72, ""), [1, 2, 3]));
+        Assert.Null(codec.Decode(new PictImageDescription("jpeg", 2, 1, 32, -1, 72, 72, ""), [0xFF, 0xD8, 0xFF, 0xDB, 0, 4]));
+        Assert.Null(codec.Decode(new PictImageDescription("tiff", 2, 1, 32, -1, 72, 72, ""), [.. "MM\0*"u8, 0, 0, 0, 8]));
     }
 
     // ---- built-in codecs ----

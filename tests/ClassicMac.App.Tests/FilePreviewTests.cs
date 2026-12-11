@@ -79,22 +79,34 @@ public class FilePreviewTests : IDisposable
         return [.. "MM"u8, 0, 42, 0, 0, 0, 8, .. ifd, .. bits, 255, 0, 0, 0, 0, 255];
     }
 
-    // A JPEG-compressed TIFF (compression 7, YCbCr): one strip holding a whole JPEG stream.
+    // A JPEG-compressed TIFF (compression 7, YCbCr, 8 bits a sample): one strip holding a whole JPEG stream.
     private static byte[] JpegTiff()
     {
         var jpeg = Encoded(SKEncodedImageFormat.Jpeg, 4, 3);
         byte[] Entry(ushort tag, ushort type, uint value) =>
             [(byte)(tag >> 8), (byte)tag, 0, (byte)type, 0, 0, 0, 1, .. type == 3 ? new byte[] { (byte)(value >> 8), (byte)value, 0, 0 }
                 : [(byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value]];
-        const uint data = 8 + 2 + 8 * 12 + 4;
+        const uint bitsAt = 8 + 2 + 9 * 12 + 4;
+        const uint data = bitsAt + 6;               // after the IFD and BitsPerSample's three values
         byte[] ifd =
         [
-            0, 8,
-            .. Entry(256, 4, 4), .. Entry(257, 4, 3), .. Entry(259, 3, 7), .. Entry(262, 3, 6), .. Entry(273, 4, data),
+            0, 9,
+            .. Entry(256, 4, 4), .. Entry(257, 4, 3),
+            0x01, 0x02, 0, 3, 0, 0, 0, 3, (byte)(bitsAt >> 24), (byte)(bitsAt >> 16), (byte)(bitsAt >> 8), (byte)bitsAt,
+            .. Entry(259, 3, 7), .. Entry(262, 3, 6), .. Entry(273, 4, data),
             .. Entry(277, 3, 3), .. Entry(278, 4, 3), .. Entry(279, 4, (uint)jpeg.Length),
             0, 0, 0, 0,
         ];
-        return [.. "MM"u8, 0, 42, 0, 0, 0, 8, .. ifd, .. jpeg];
+        return [.. "MM"u8, 0, 42, 0, 0, 0, 8, .. ifd, 0, 8, 0, 8, 0, 8, .. jpeg];
+    }
+
+    // A Targa file (Egami's writer): a format with no signature, taken by its extension only.
+    private static byte[] Targa()
+    {
+        using var raster = Egami.Raster.Create(2, 1, new Egami.Pixels.Rgb8(1, 2, 3));
+        using var stream = new MemoryStream();
+        raster.Save(stream, Egami.Formats.Tga.TgaFormat.Info);
+        return stream.ToArray();
     }
 
     // The files the tests read, each on a disk of its own.
@@ -108,6 +120,8 @@ public class FilePreviewTests : IDisposable
         ["Scan"] = (Tiff(), "TIFF", "8BIM"),
         ["scan.tif"] = (Tiff(), NoCode, NoCode),
         ["Photo.tif"] = (JpegTiff(), "TIFF", "8BIM"),
+        ["sprite.tga"] = (Targa(), NoCode, NoCode),
+        ["Untyped"] = (Targa(), NoCode, NoCode),
         ["readme.txt"] = (Encoding.UTF8.GetBytes("Café au lait\n"), NoCode, NoCode),
         ["notes.txt"] = ([(byte)'C', (byte)'a', (byte)'f', 0x8E], "????", "????"),
     };
@@ -136,6 +150,7 @@ public class FilePreviewTests : IDisposable
     [InlineData("Scan", 2, 1, "TIFF")]
     [InlineData("scan.tif", 2, 1, "TIFF")]
     [InlineData("Photo.tif", 4, 3, "TIFF")]
+    [InlineData("sprite.tga", 2, 1, "TGA")]
     public async Task A_picture_file_previews_as_its_image(string name, int width, int height, string format)
     {
         var preview = await Preview(name);
@@ -157,6 +172,14 @@ public class FilePreviewTests : IDisposable
         using var decoded = SKBitmap.Decode(preview.Images[0].Png);
         Assert.Equal(new SKColor(0xFF, 0x00, 0x00), decoded.GetPixel(0, 0));
         Assert.Equal(new SKColor(0x00, 0x00, 0xFF), decoded.GetPixel(1, 0));
+    }
+
+    [Fact]
+    public async Task An_untyped_file_is_not_taken_for_a_format_without_a_signature()
+    {
+        var preview = await Preview("Untyped");
+
+        Assert.NotEqual(PreviewKind.Image, preview.Kind);
     }
 
     [Fact]

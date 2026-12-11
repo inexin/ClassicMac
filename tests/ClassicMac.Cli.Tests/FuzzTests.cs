@@ -141,7 +141,7 @@ public sealed class FuzzTests : IDisposable
         var tiffs = Directory.GetFiles(Path.Combine(folder, "tiff")).Select(File.ReadAllBytes).ToList();
         Assert.Contains(tiffs, t => t[0] == (byte)'M');
         Assert.Contains(tiffs, t => t[0] == (byte)'I');
-        Assert.All(tiffs, t => Assert.True(ClassicMac.Graphics.TiffFile.IsTiffFile(t)));
+        Assert.All(tiffs, t => Assert.True(t.AsSpan(0, 4).SequenceEqual("MM\0*"u8) || t.AsSpan(0, 4).SequenceEqual("II*\0"u8)));
         Assert.True(tiffs.Count >= 5);
         var wavs = Directory.GetFiles(Path.Combine(folder, "wav")).Select(File.ReadAllBytes).ToList();
         Assert.True(wavs.Count >= 3);

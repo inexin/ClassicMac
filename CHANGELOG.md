@@ -59,6 +59,12 @@ First release of ClassicMac: libraries, a command line and a desktop app for cla
   files are written by Egami's writers (`PngEncoder` and `WebPEncoder` keep their names; the files differ byte for
   byte, the pixels do not), and ClassicMac's own VP8L encoder is gone.
 - `RgbaBitmap.AsRaster()` gives an Egami `Raster<Rgba8>` over the bitmap's pixels, without copying.
+- Decoding through Egami: QuickTime images in pictures and QTIF files decode `jpeg`, `png `, `gif `, `tiff`, `webp`
+  and `WRLE` with no codec passed (`EgamiImageCodec`, the default), and `tga ` through Egami's TGA reader. The app
+  previews every picture file Egami reads (TGA, PSD, ICO, ICNS, AVIF and others, besides JPEG, PNG, GIF, BMP, WebP
+  and TIFF) and imports any of them. `RgbaBitmap.FromRaster` makes a bitmap from an Egami raster.
+- **Breaking:** `TiffFile`, `TiffDecodeOptions` and ClassicMac's own TIFF reader (CCITT, SGILog, LogLuv) are gone:
+  TIFF goes through Egami (`Raster.Load`, or `EgamiImageCodec` inside pictures).
 - **Breaking:** the `ClassicMac.Graphics.ImageSharp` package is gone (its ImageSharp 3.1 dependency has open security
   advisories, and the fixed releases need a Six Labors licence key to build). PICT, QTIF and MacPaint load through
   Egami from ClassicMac.Graphics instead; the SkiaSharp adapter stays.

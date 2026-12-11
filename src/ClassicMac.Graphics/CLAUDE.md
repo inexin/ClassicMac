@@ -10,7 +10,7 @@ QuickDraw.Pict (formerly <https://github.com/inexin/QuickDraw.Pict>) moved into 
 **exactly the pixels a Macintosh draws**. The public drawing API is `QuickDrawPort`, whose members carry QuickDraw's names.
 
 - The specs: `docs/formats/graphics/pict.md` (the picture format and playback), `docs/formats/graphics/quickdraw.md`
-  (the drawing rules), `graphics/quicktime.md`, `graphics/macpaint.md`, `graphics/tiff.md`, and `resources/icons.md`,
+  (the drawing rules), `graphics/quicktime.md`, `graphics/macpaint.md`, and `resources/icons.md`,
   `icon-families.md`, `cursors.md`, `patterns.md`. Update the matching section in the same change as any behaviour change (each has a "Not
   covered" section (§8) and a "Variants" section (§4) with the Mac OS 9 differences; screen depths are
   `docs/formats/graphics/quickdraw.md` §4.6–§4.11).
@@ -26,13 +26,13 @@ QuickDraw.Pict (formerly <https://github.com/inexin/QuickDraw.Pict>) moved into 
 
 ## Architecture
 
-**Layers.** `src/ClassicMac.Graphics` (on Core only) is one package; each layer is a folder with its own namespace
+**Layers.** `src/ClassicMac.Graphics` (on Core and Egami) is one package; each layer is a folder with its own namespace
 and may use only the layers below it, which `LayeringTests` checks. The adapter and the decoders share its internals
 (`InternalsVisibleTo`) until the renderer has a public drawing API.
 
 | Folder (namespace) | Contains | Uses |
 | --- | --- | --- |
-| root, `MacPaint/`, `Tiff/` (`ClassicMac.Graphics`) | `RgbaBitmap`, `RgbaColor`, `PixMap` records, standard colour tables, `MacPaintFile` (also QuickTime's `PNTG` codec), `TiffFile` | Core (`PackBits`, shared with StuffIt's method 6) |
+| root, `MacPaint/` (`ClassicMac.Graphics`) | `RgbaBitmap`, `RgbaColor`, `PixMap` records, standard colour tables, `MacPaintFile` (also QuickTime's `PNTG` codec) | Core (`PackBits`, shared with StuffIt's method 6), Egami |
 | `Fonts/` (`.Fonts`) | The Font Manager's resources: `BitmapFont` (`NFNT`/`FONT`), `FontFamily` (`FOND`), `fctb`, `OutlineFont` (`sfnt`) | base |
 | `QuickTime/` (`.QuickTime`) | Image descriptions, the codecs, `IPictImageCodec`, QTIF files | base |
 | `QuickDraw/` (`.QuickDraw`) | The renderer: the public `QuickDrawPort` (state and verbs) over `Engine/`, `Regions/`, `Text/`; `QuickDrawPattern`, `Region`, `FontLibrary`, `QuickDrawOptions` | base, Fonts |
@@ -82,5 +82,6 @@ correct.
   codecs go through `IPictImageCodec`.
 - `ClassicMac.Resources.Decoders/Images/QuickDrawResources`: icons, cursors and patterns from resource bytes.
 - `ClassicMac.Graphics/MacPaint/MacPaintFile`: MacPaint documents.
-- `ClassicMac.Graphics/Tiff/TiffFile`: TIFF images.
+- Formats that are not the Mac's own (JPEG, PNG, GIF, TIFF, WebP, TGA, BMP inside QuickTime images) go through Egami:
+  `QuickTime/EgamiImageCodec`, the default `IPictImageCodec`.
 - `ClassicMac.Graphics/Pict/PictWriter`: the encoder.

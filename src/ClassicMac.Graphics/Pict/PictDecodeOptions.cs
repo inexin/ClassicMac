@@ -22,8 +22,9 @@ public sealed class PictDecodeOptions
     public FontLibrary? Fonts { get; init; }
 
     /// <summary>
-    /// Decodes QuickTime-compressed images whose codec the core lacks (e.g. JPEG, PNG). The core decodes 'raw ',
-    /// 'rle ', 'rpza', 'smc ', 'cvid', '8BPS', 'yuv2', 'YVU9', 'tga ' and 'PNTG' itself.
+    /// Decodes QuickTime-compressed images whose codec the core lacks. The core decodes 'raw ', 'rle ', 'rpza', 'smc ',
+    /// 'cvid', '8BPS', 'yuv2', 'YVU9', 'tga ' and 'PNTG' itself; null (the default) uses <see cref="EgamiImageCodec"/>
+    /// for 'jpeg', 'png ', 'gif ', 'tiff', 'webp' and 'WRLE'.
     /// </summary>
     public IPictImageCodec? ImageCodec { get; init; }
 

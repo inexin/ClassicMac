@@ -2,13 +2,14 @@ using System;
 using System.IO;
 using ClassicMac.Core;
 using ClassicMac.Graphics;
+using Egami.Formats.Tga;
 
 namespace ClassicMac.Graphics.QuickTime;
 
 // The QuickTime decompressors built into the core, by compressor type. Each returns an RGBA image of the
 // description's size, or null for data it cannot decode. Formats: 'raw ' (uncompressed), 'rle ' (Animation),
 // 'rpza' (Road Pizza / Video), 'smc ' (Graphics), 'cvid' (Cinepak), '8BPS' (Planar RGB), 'yuv2' (Component
-// Video), 'YVU9' (Intel Raw), 'tga ' (Targa) and 'PNTG' (MacPaint).
+// Video), 'YVU9' (Intel Raw), 'tga ' (Targa, through Egami's reader) and 'PNTG' (MacPaint).
 internal static class QuickTimeCodecs
 {
     public static RgbaBitmap? Decode(PictImageDescription d, byte[] data)
@@ -30,7 +31,7 @@ internal static class QuickTimeCodecs
                 "8BPS" => Planar(d, data),
                 "yuv2" => Yuv2(d, data),
                 "YVU9" => Yvu9(d, data),
-                "tga " => TargaCodec.Decode(data),
+                "tga " => EgamiImageCodec.Load(data, TgaFormat.Info),
                 "PNTG" => DecodeMacPaint(data),
                 _ => null,
             };

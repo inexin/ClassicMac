@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using Egami;
 using Egami.Pixels;
 
@@ -49,6 +50,32 @@ public sealed class RgbaBitmap
     /// raster pixels of its own.
     /// </summary>
     public Raster<Rgba8> AsRaster() => Raster.Wrap<Rgba8>(Pixels.AsMemory(), Width, Height, Width * 4);
+
+    /// <summary>
+    /// A bitmap of an Egami raster's pixels (its first frame), converted to 8-bit straight RGBA as Egami converts.
+    /// </summary>
+    public static RgbaBitmap FromRaster(Raster raster)
+    {
+        ArgumentNullException.ThrowIfNull(raster);
+        if (raster is Raster<Rgba8> rgba)
+        {
+            return Copy(rgba);
+        }
+
+        using var converted = raster.As<Rgba8>();
+        return Copy(converted);
+
+        static RgbaBitmap Copy(Raster<Rgba8> source)
+        {
+            var bitmap = new RgbaBitmap(source.Width, source.Height);
+            for (var y = 0; y < source.Height; y++)
+            {
+                MemoryMarshal.AsBytes(source.Row(y)).CopyTo(bitmap.Pixels.AsSpan(y * source.Width * 4));
+            }
+
+            return bitmap;
+        }
+    }
 
     /// <summary>Gets or sets the pixel at (<paramref name="x"/>, <paramref name="y"/>).</summary>
     public RgbaColor this[int x, int y]

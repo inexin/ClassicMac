@@ -14,7 +14,7 @@ target for five minutes and keeps each target's minimised corpus in the Actions 
 | `code` | 68k code: applications, code resources, disassembly |
 | `pef` | PEF containers and their loader data |
 | `pict` | PICT playback on both QuickDraws |
-| `tiff` | TIFF images: every compression and colour model, JPEG streams put together for a stand-in decoder |
+| `tiff` | TIFF images as ClassicMac reads them: a QuickTime `tiff` image through the built-in Egami codec, which must return an image or null |
 | `wav` | WAV files as the app previews them: made into a `'snd '`, read back and decoded |
 | `first-aid` | First Aid's verify and repair on HFS and HFS Plus volumes |
 | `ndif-write` | NDIF images made, rewritten and split, then read back |

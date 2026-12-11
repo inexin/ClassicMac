@@ -16,7 +16,7 @@ namespace ClassicMac.Graphics.QuickTime;
 /// <remarks>
 /// The image is decompressed by the codecs built into the core (<c>raw </c>, <c>rle </c>, <c>rpza</c>,
 /// <c>smc </c>, <c>cvid</c>, <c>8BPS</c>, <c>yuv2</c>, <c>YVU9</c>, <c>tga </c>, <c>PNTG</c>), or by the
-/// <see cref="IPictImageCodec"/> given (JPEG, PNG and other embedded file formats).
+/// <see cref="IPictImageCodec"/> given, <see cref="EgamiImageCodec"/> when none is (JPEG, PNG and other embedded file formats).
 /// </remarks>
 public static class QuickTimeImageFile
 {
@@ -92,7 +92,7 @@ public static class QuickTimeImageFile
         }
 
         var image = atom.ToArray();
-        var bitmap = QuickTimeCodecs.Decode(description, image) ?? codec?.Decode(description, image)
+        var bitmap = QuickTimeCodecs.Decode(description, image) ?? (codec ?? EgamiImageCodec.Instance).Decode(description, image)
             ?? throw new NotSupportedException($"QuickTime codec '{description.CodecType}' is not supported.");
         return new QuickTimeImageResult(bitmap, description, ReadIccProfile(data));
     }

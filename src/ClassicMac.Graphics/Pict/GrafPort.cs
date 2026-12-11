@@ -306,7 +306,7 @@ internal sealed class GrafPort
             return null;
         }
 
-        var image = QuickTimeCodecs.Decode(q.Description, q.Data) ?? options.ImageCodec?.Decode(q.Description, q.Data);
+        var image = QuickTimeCodecs.Decode(q.Description, q.Data) ?? (options.ImageCodec ?? EgamiImageCodec.Instance).Decode(q.Description, q.Data);
         if (image == null)
         {
             return null;
