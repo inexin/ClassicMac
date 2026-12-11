@@ -48,7 +48,7 @@ public sealed partial class ExportActions(IAppSelection appSelection, IAppServic
         ImageEncoder = appView.WebPImages ? WebPEncoder.Instance : PngEncoder.Instance,
         LoadableFonts = appView.LoadableFonts,
         TextFallback = ClassicMac.Graphics.QuickDraw.EgamiTextFallback.System,
-        IconFiles = true,
+        IconFiles = appView.IconFiles,
     };
 
     private bool CanSaveResource() => !IsExporting && appSelection.Selected is ResourceNode;

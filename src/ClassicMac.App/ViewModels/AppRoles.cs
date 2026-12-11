@@ -119,6 +119,9 @@ public interface IAppView
     /// <summary>Whether exports write TrueType fonts made loadable (Export ▸ Loadable Fonts).</summary>
     bool LoadableFonts { get; }
 
+    /// <summary>Whether exports also write icon families as .icns and cursors as .cur (Export ▸ Icons as .icns and .cur).</summary>
+    bool IconFiles { get; }
+
     /// <summary>The image preview's items at the zoom.</summary>
     IReadOnlyList<ImageItem> Images { get; set; }
 

@@ -7,7 +7,7 @@ namespace ClassicMac.App.Tests;
 
 // Export ▸ Images as WebP and Export ▸ Loadable Fonts (output/webp.md, outline-fonts.md §3.1): the exports write images
 // as lossless WebP and TrueType fonts made loadable; both off by default, kept between sessions; previews unchanged.
-// Cursors and icon families are also written as .cur and .icns.
+// Export ▸ Icons as .icns and .cur, also off by default, writes cursors and icon families as .cur and .icns too.
 public sealed class ExportFormatTests : IDisposable
 {
     private readonly string folder = Directory.CreateTempSubdirectory("cm-exportformat").FullName;
@@ -63,9 +63,10 @@ public sealed class ExportFormatTests : IDisposable
         Assert.NotEmpty(model.Preview.Images);
     }
 
-    // The exports also write cursors as .cur and icon families as .icns (DecodeOptions.IconFiles, always on here).
+    // Export ▸ Icons as .icns and .cur (off by default, kept): the exports also write cursors as .cur and icon
+    // families as .icns (DecodeOptions.IconFiles).
     [Fact]
-    public async Task Extract_all_also_writes_cur_and_icns_files()
+    public async Task Extract_all_also_writes_cur_and_icns_files_when_chosen()
     {
         var fork = new ResourceFork();
         fork.Add(new Resource(FourCC.FromString("CURS"), 128, (byte[])[.. Enumerable.Repeat((byte)0xFF, 64), 0, 3, 0, 5]));
@@ -73,11 +74,17 @@ public sealed class ExportFormatTests : IDisposable
         fork.Add(new Resource(FourCC.FromString("icns"), 128, (byte[])[.. "icns"u8, 0, 0, 0x01, 0x10, .. "ICN#"u8, 0, 0, 0x01, 0x08, .. large]));
         var path = Path.Combine(folder, "Icons.rsrc");
         File.WriteAllBytes(path, fork.ToArray());
-        var model = new MainViewModel(new MemorySettingsStore()) { FilePicker = new EditTestsBase.Picker(folder) };
+        var settings = new MemorySettingsStore();
+        var model = new MainViewModel(settings) { FilePicker = new EditTestsBase.Picker(folder) };
         var input = (await model.OpenAsync(path))!;
         await input.EnsureLoadedAsync();
 
+        Assert.False(model.IconFiles);
+        Assert.False(model.ExportActions.CurrentDecodeOptions.IconFiles);
+        model.IconFiles = true;
         Assert.True(model.ExportActions.CurrentDecodeOptions.IconFiles);
+        Assert.True(settings.Load().IconFiles);
+        Assert.True(new MainViewModel(settings).IconFiles);
         model.Selected = input;
         await model.ExportActions.ExtractAllCommand.ExecuteAsync(null);
 

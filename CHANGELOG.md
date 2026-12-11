@@ -73,8 +73,8 @@ First release of ClassicMac: libraries, a command line and a desktop app for cla
   Egami's `Raster.Load`, `Probe` and `Save` read them (and write PICT, with or without the file header);
   `PictFormatReaderOptions` and `PictFormatWriterOptions` carry the picture's options.
 - Icon families (`icns`) are also exported as modern `.icns` files and cursors (`CURS`, `crsr`) as Windows `.cur`
-  files, through Egami's writers: `DecodeOptions.IconFiles` (off by default); on in the CLI's `extract`
-  (`--no-icon-files` turns it off) and in the app's exports.
+  files, through Egami's writers: `DecodeOptions.IconFiles`, the CLI's `extract --icon-files` and the app's
+  Export ▸ Icons as .icns and .cur, all off by default.
 - Text no bitmap font draws: `EgamiTextFallback` draws it with TrueType and OpenType faces through Egami.Fonts
   (`EgamiTextFallback.System`: the installed fonts, Charcoal or Chicago first when present, then Verdana, Tahoma and
   Arial), and reads Mac-only TrueType from `sfnt` resources. `DecodeOptions.TextFallback` (none by default) passes one

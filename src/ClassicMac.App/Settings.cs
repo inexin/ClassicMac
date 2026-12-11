@@ -26,9 +26,10 @@ public enum AppTheme
 /// <param name="TextEncoding">The encoding names and text are read in (View ▸ Text Encoding), by its IANA name.</param>
 /// <param name="ImageFormat">How exports write images (Export ▸ Images as WebP): <c>png</c> or <c>webp</c>.</param>
 /// <param name="LoadableFonts">Whether exports write TrueType fonts made loadable (Export ▸ Loadable Fonts).</param>
+/// <param name="IconFiles">Whether exports also write icon families as .icns and cursors as .cur (Export ▸ Icons as .icns and .cur).</param>
 public sealed record AppSettings(bool GroupNoName = true, bool HideInvisible = true, AppTheme Theme = AppTheme.System,
     IReadOnlyList<string>? RecentFiles = null, bool ShowDetails = false, string? TypeCreatorDatabase = null, string TextEncoding = "macintosh",
-    string ImageFormat = "png", bool LoadableFonts = false)
+    string ImageFormat = "png", bool LoadableFonts = false, bool IconFiles = false)
 {
     /// <summary>The files opened last, newest first; empty when none.</summary>
     public IReadOnlyList<string> RecentFiles { get; init; } = RecentFiles ?? [];
@@ -37,7 +38,7 @@ public sealed record AppSettings(bool GroupNoName = true, bool HideInvisible = t
     public bool Equals(AppSettings? other) =>
         other is not null && GroupNoName == other.GroupNoName && HideInvisible == other.HideInvisible && Theme == other.Theme
         && ShowDetails == other.ShowDetails && TypeCreatorDatabase == other.TypeCreatorDatabase && TextEncoding == other.TextEncoding
-        && ImageFormat == other.ImageFormat && LoadableFonts == other.LoadableFonts
+        && ImageFormat == other.ImageFormat && LoadableFonts == other.LoadableFonts && IconFiles == other.IconFiles
         && RecentFiles.SequenceEqual(other.RecentFiles);
 
     public override int GetHashCode()
@@ -51,6 +52,7 @@ public sealed record AppSettings(bool GroupNoName = true, bool HideInvisible = t
         hash.Add(TextEncoding);
         hash.Add(ImageFormat);
         hash.Add(LoadableFonts);
+        hash.Add(IconFiles);
         foreach (var path in RecentFiles)
         {
             hash.Add(path);

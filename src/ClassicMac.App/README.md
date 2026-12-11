@@ -31,7 +31,7 @@ keeps a `.orig` copy.
 
 ## Settings
 
-View ▸ Theme, Text Encoding and Type/Creator Database, and the Export menu's image format and loadable fonts, last
+View ▸ Theme, Text Encoding and Type/Creator Database, and the Export menu's image format, loadable fonts and icon files (Icons as .icns and .cur), last
 between sessions in `settings.json` in the user's application-data folder (`ClassicMac/`).
 
 ## Icon

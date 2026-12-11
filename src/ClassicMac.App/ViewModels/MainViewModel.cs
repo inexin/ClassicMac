@@ -229,6 +229,7 @@ public sealed partial class MainViewModel : ObservableObject, IAppSelection, IAp
         textEncoding = MacEncodings.TryParse(saved.TextEncoding, out var encoding) ? encoding : MacTextEncoding.Roman;
         webPImages = saved.ImageFormat == "webp";
         loadableFonts = saved.LoadableFonts;
+        iconFiles = saved.IconFiles;
         TypeCreatorActions.InitTypeCreatorDatabase(saved.TypeCreatorDatabase);
     }
 
@@ -243,6 +244,7 @@ public sealed partial class MainViewModel : ObservableObject, IAppSelection, IAp
             TextEncoding = MacEncodings.Name(TextEncoding),
             ImageFormat = WebPImages ? "webp" : "png",
             LoadableFonts = LoadableFonts,
+            IconFiles = IconFiles,
         });
 
     /// <summary>Which files the tree hides or groups.</summary>
@@ -608,6 +610,15 @@ public sealed partial class MainViewModel : ObservableObject, IAppSelection, IAp
     private bool loadableFonts;
 
     partial void OnLoadableFontsChanged(bool value) => SaveSettings();
+
+    /// <summary>
+    /// Whether exports also write icon families as modern .icns and cursors as Windows .cur files (export-manifest.md
+    /// §3.10, §3.12; Export ▸ Icons as .icns and .cur), kept between sessions. Off by default.
+    /// </summary>
+    [ObservableProperty]
+    private bool iconFiles;
+
+    partial void OnIconFilesChanged(bool value) => SaveSettings();
 
     /// <summary>The Mac encoding names and text are read in (View ▸ Text Encoding; text-encodings.md §5), kept between sessions.</summary>
     [ObservableProperty]

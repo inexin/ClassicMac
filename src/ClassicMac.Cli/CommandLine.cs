@@ -355,9 +355,9 @@ internal sealed class CommandLine(TextWriter output, TextWriter error, Stream? b
         var overwrite = new Option<bool>("--overwrite") { Description = "Write into output folders that already hold files" };
         var imageFormat = ImageFormatOption();
         var noSystemFonts = NoSystemFontsOption();
-        var noIconFiles = new Option<bool>("--no-icon-files")
+        var iconFiles = new Option<bool>("--icon-files")
         {
-            Description = "Do not also write icon families as .icns and cursors as .cur",
+            Description = "Also write icon families as .icns and cursors as .cur",
         };
         var loadableFonts = new Option<bool>("--loadable-fonts")
         {
@@ -365,14 +365,14 @@ internal sealed class CommandLine(TextWriter output, TextWriter error, Stream? b
         };
         var command = new Command("extract", "Extract resources into a folder with a manifest")
         {
-            input, outputDir, raw, keepRaw, types, overwrite, screenDepth, noDocuments, loadableFonts, imageFormat, noSystemFonts, noIconFiles,
+            input, outputDir, raw, keepRaw, types, overwrite, screenDepth, noDocuments, loadableFonts, imageFormat, noSystemFonts, iconFiles,
         };
         command.SetAction(result =>
         {
             var chosen = result.GetValue(types) is { Length: > 0 } list
                 ? list.Select(FourCC.FromString).ToHashSet()                  // the validator above refused any other
                 : null;
-            var decodeOptions = DecodeOptionsFrom(result, screenDepth, noSystemFonts, imageFormat) with { LoadableFonts = result.GetValue(loadableFonts), IconFiles = !result.GetValue(noIconFiles) };
+            var decodeOptions = DecodeOptionsFrom(result, screenDepth, noSystemFonts, imageFormat) with { LoadableFonts = result.GetValue(loadableFonts), IconFiles = result.GetValue(iconFiles) };
             var decode = !result.GetValue(raw);
             return new ExtractCommand(output, error).Run(
                 result.GetRequiredValue(input), result.GetValue(outputDir),
