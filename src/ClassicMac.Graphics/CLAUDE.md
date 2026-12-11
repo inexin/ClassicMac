@@ -37,6 +37,7 @@ and may use only the layers below it, which `LayeringTests` checks. The adapter 
 | `QuickTime/` (`.QuickTime`) | Image descriptions, the codecs, `IPictImageCodec`, QTIF files | base |
 | `QuickDraw/` (`.QuickDraw`) | The renderer: the public `QuickDrawPort` (state and verbs) over `Engine/`, `Regions/`, `Text/`; `QuickDrawPattern`, `Region`, `FontLibrary`, `QuickDrawOptions` | base, Fonts |
 | `Pict/` (`.Pict`) | The PICT format: `PictReader` (`Decode`, or `Read` with the `PictInfo`), `GrafPort`, `PictWriter`, `PictHeader`/`PictInfo`, options, the `$8200` opcode | all of the above |
+| `Formats/` (`.Formats`) | The Mac's formats as Egami formats: `PictFormat`, `QuickTimeImageFormat`, `MacPaintFormat`, `WithClassicMacFormats()` | all of the above |
 
 `ClassicMac.Graphics.SkiaSharp` is a separate package (the SkiaSharp adapter) on `ClassicMac.Graphics`.
 

@@ -68,6 +68,10 @@ First release of ClassicMac: libraries, a command line and a desktop app for cla
 - **Breaking:** the `ClassicMac.Graphics.ImageSharp` package is gone (its ImageSharp 3.1 dependency has open security
   advisories, and the fixed releases need a Six Labors licence key to build). PICT, QTIF and MacPaint load through
   Egami from ClassicMac.Graphics instead; the SkiaSharp adapter stays.
+- PICT, QTIF and MacPaint as Egami formats: `EgamiContext.WithClassicMacFormats()` (or `WithPict()`,
+  `WithQuickTimeImage()`, `WithMacPaint()`) registers `PictFormat`, `QuickTimeImageFormat` and `MacPaintFormat`, so
+  Egami's `Raster.Load`, `Probe` and `Save` read them (and write PICT, with or without the file header);
+  `PictFormatReaderOptions` and `PictFormatWriterOptions` carry the picture's options.
 - Text no bitmap font draws: `EgamiTextFallback` draws it with TrueType and OpenType faces through Egami.Fonts
   (`EgamiTextFallback.System`: the installed fonts, Charcoal or Chicago first when present, then Verdana, Tahoma and
   Arial), and reads Mac-only TrueType from `sfnt` resources. `DecodeOptions.TextFallback` (none by default) passes one

@@ -316,6 +316,11 @@ None.
   `idsc`, `idat` or `iicc`. `ReadDescription`, `ReadIccProfile`, `Decode` and `Read` (the image, description and ICC
   profile) take bytes or a stream, read from its position to its end and left open. A file without `idsc` or `idat`,
   or whose codec nothing decodes, is refused with `NotSupportedException`. [ClassicMac]
+- QTIF as an Egami format: `QuickTimeImageFormat.Info` (name `QTIF`, extensions `qtif`, `qti`, read only), registered
+  by `WithQuickTimeImage()` or `WithClassicMacFormats()`. It probes as `IsQuickTimeImageFile` does, gives the
+  description's size without decoding, and decodes with `PictFormatReaderOptions.Picture.ImageCodec` (by default
+  `EgamiImageCodec`). A file without a readable description is Egami's `CorruptDataException`; a codec nothing decodes
+  stays `NotSupportedException`. [ClassicMac]
 - `PictSkia.DecodeAny` tries QTIF first. [ClassicMac]
 
 ## 6. Diagnostics
@@ -342,6 +347,8 @@ Hand-built images only; no picture or QTIF file made by QuickTime is in the repo
 - `SkiaSharpPluginTests`: the Skia codec decodes PNG and leaves TIFF to the fallback.
 - `QuickTimeTests`: with no codec given, PNG, GIF, TIFF, lossless WebP and JPEG images decode through Egami; `WRLE`
   decodes as a headerless BMP; other codecs and damaged data give null.
+- `EgamiFormatTests`: a QTIF file probes and loads through Egami, pixel-identical to `QuickTimeImageFile`, also
+  asynchronously from a stream; an unsupported codec throws `NotSupportedException`.
 
 ## 8. Not covered
 

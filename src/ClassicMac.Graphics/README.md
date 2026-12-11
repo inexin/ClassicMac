@@ -36,6 +36,21 @@ using Raster<Rgba8> raster = bitmap.AsRaster();
 raster.Save("picture.webp");
 ```
 
+The Mac's own formats plug into Egami: `WithClassicMacFormats()` registers PICT (`PictFormat`, read and written, with
+or without the 512-byte file header), QuickTime image files (`QuickTimeImageFormat`) and MacPaint documents
+(`MacPaintFormat`) on an `EgamiContext` (or one at a time: `WithPict()`, `WithQuickTimeImage()`, `WithMacPaint()`):
+
+```csharp
+EgamiContext context = EgamiContext.Default.WithClassicMacFormats();
+using Raster<Rgba8> picture = Raster.Load<Rgba8>("Picture.pict", context);
+picture.Save("Picture.png");
+using var image = Raster.Load<Rgba8>("photo.png");
+image.Save("photo.pict", PictFormat.Info);
+```
+
+`PictFormatReaderOptions` passes `PictDecodeOptions` (QuickDraw version, screen depth, fonts, text fallback, the codec
+for QuickTime images); `PictFormatWriterOptions` passes `PictWriteOptions`.
+
 ## Drawing
 
 `QuickDrawPort` is QuickDraw itself, without a picture: a colour port on an `RgbaBitmap`, drawing what the chosen
