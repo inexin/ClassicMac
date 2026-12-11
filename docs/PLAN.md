@@ -109,7 +109,9 @@ Standing decisions, with their dates; superseded ones are dropped.
   image format that is not the Mac's own: writing PNG and WebP, reading TIFF, JPEG, PNG, GIF, WebP and TGA, drawing
   text without a Mac font, and its writers for `.icns` and `.cur`. `RgbaBitmap` stays the public picture type, with
   `AsRaster()` giving an Egami raster over the same pixels. The Mac's own formats (PICT, QTIF, MacPaint) are
-  ClassicMac's, and plug into Egami as formats of its own.
+  ClassicMac's, and plug into Egami as formats of its own. Text without a Mac font is drawn in the installed fonts by
+  default in the CLI and the app; library callers opt in (`DecodeOptions.TextFallback`), so library output never
+  depends on the machine.
 - **Renderer and file format**: separate layers; a public `QuickDrawPort` with QuickDraw's names (2026-09-29).
 - **Documents**: previewed through their HTML export in the platform's web view (2026-10-03); help pages likewise.
 - **Kinds**: named the Finder's way from what is on the volume, then ClassicMac's own table, then TCDB (shipped,

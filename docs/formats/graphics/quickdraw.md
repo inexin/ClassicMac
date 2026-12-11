@@ -1217,7 +1217,13 @@ Mac OS 9's native QuickDraw records the same shapes in the same order [Code: Mac
 - **The outline fallback:** text with no usable bitmap strike (no fonts supplied, the family missing, or TrueType) goes
   to `ITextFallback`: drawn at the mapped pen position with the baseline at v, at TxSize with TxFace, through the text
   mode as a 1-bit mask; a picture's fontName, when known, helps choose a similar font. It cannot match a Mac exactly.
-  The SkiaSharp adapter supplies one. [ClassicMac]
+  `EgamiTextFallback` (Egami.Fonts and Egami.Drawing) is the built-in one: the family the picture names when installed,
+  else the first installed of Charcoal, Chicago, Charcoal CY, Verdana, Tahoma and Arial, else a sans serif; bold for
+  face bit 1 and for the system font (0, Charcoal being heavy), italic for bit 2, synthesized when the face lacks them;
+  the system font at 92% of its size; TrueType hinting on, one bit per pixel (a pixel is ink when its centre is inside
+  the hinted outline), the advance unhinted and rounded. `EgamiTextFallback.System` draws with the installed fonts;
+  a `FontCollection` of the caller's own (Mac-only TrueType from `sfnt` resources too) can be given instead. Nothing
+  uses one unless asked: the CLI and the app do by default. The SkiaSharp adapter supplies its own. [ClassicMac]
 - **FScaleDisable** where the ROM would never return (n 0 or ≥ `$8000`, §2.21): the stretch is left uncut.
   [ClassicMac]
 - **Mac OS 9 mode, not modelled:** the pattern origin of §4.4; the TextWidth cache; GetFontInfo applies the
@@ -1261,6 +1267,11 @@ None. The renderer reports no diagnostics; the font readers' codes (`font.short`
   - `ScreenDepthTests`: the 8-bit inverse table, 16-bit truncation, 1-bit luminance, ditherCopy error diffusion, the
     ROM's ordered 16-bit dither, invert, the allowed depths.
   - `LayeringTests`: the layers of `ClassicMac.Graphics` use only the layers below them.
+  - `EgamiTextFallbackTests`: a Mac-only TrueType face (Macintosh cmap and names only, no OS/2, version 1.0 and
+    'true') loads and draws through its Mac Roman cmap; the mask's pen and baseline, one bit per pixel; the picture's
+    family first, then the preferred ones in order; bold, italic and the system font synthesized; size 0 as 12; no
+    face gives null; a picture's text drawn through it. Checked on a real Mac 'sfnt' with no OS/2 table (BlackChancery,
+    from a Realmz data file, not committed): it loads, names its family and maps its characters.
 
 ## 8. Not covered
 

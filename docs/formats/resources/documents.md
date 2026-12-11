@@ -218,7 +218,7 @@ None.
 - `convert` writes only the documents [ClassicMac]:
 
   ```
-  classicmac convert <input> [-o <dir>] [--overwrite] [--screen-depth <n>]
+  classicmac convert <input> [-o <dir>] [--overwrite] [--screen-depth <n>] [--image-format png|webp] [--no-system-fonts]
   ```
 
   The input is opened and unwrapped as by `extract`, and every file with a resource fork is offered to the converter.

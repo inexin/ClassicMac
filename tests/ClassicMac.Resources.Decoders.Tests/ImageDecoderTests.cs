@@ -127,6 +127,35 @@ public class ImageDecoderTests
         Assert.NotEqual((0, 0, 0, 255), Pixel(image, 3, 3));
     }
 
+    // Text no bitmap font draws goes to the options' text fallback (none by default: nothing is drawn).
+    [Fact]
+    public void Picture_text_goes_to_the_text_fallback()
+    {
+        // Version 1, frame (0,0)–(4,4): LongText "A" at (v 3, h 1), end.
+        byte[] picture = [0, 0, 0, 0, 0, 0, 0, 4, 0, 4, 0x11, 0x01, 0x28, 0, 3, 0, 1, 1, (byte)'A', 0xFF];
+        var fallback = new Dot();
+
+        var (plain, _) = Decode(Res("PICT", 128, picture));
+        var (files, _) = Decode(Res("PICT", 128, picture), DecodeOptions.Default with { TextFallback = fallback });
+
+        Assert.Null(DecodeOptions.Default.TextFallback);
+        Assert.NotEqual((0, 0, 0, 255), Pixel(TestPng.Read(Assert.Single(plain).Content.Span), 1, 2));
+        Assert.Equal("A", Assert.Single(fallback.Texts));
+        Assert.Equal((0, 0, 0, 255), Pixel(TestPng.Read(Assert.Single(files).Content.Span), 1, 2));
+    }
+
+    // One ink pixel just above the pen.
+    private sealed class Dot : ClassicMac.Graphics.QuickDraw.ITextFallback
+    {
+        public List<string> Texts { get; } = [];
+
+        public ClassicMac.Graphics.QuickDraw.TextFallbackMask? Render(string text, ClassicMac.Graphics.QuickDraw.TextFallbackStyle style)
+        {
+            Texts.Add(text);
+            return new ClassicMac.Graphics.QuickDraw.TextFallbackMask(1, 1, 0, 1, [1], 1);
+        }
+    }
+
     [Fact]
     public void Pictures_over_the_limit_and_damaged_resources_are_left_raw()
     {

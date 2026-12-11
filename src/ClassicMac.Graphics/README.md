@@ -66,7 +66,9 @@ port.CopyBits(PixMap.FromBitMap(icon, 4, new MacRect(0, 0, 32, 32)), new MacRect
   file or an application), text is drawn by the Font Manager and character generator: font and size substitution,
   bold, italic, underline, outline, shadow, condense, extend, space and character extra, fractional widths, text
   ratios, font-name mapping, pen fractions, and color bitmap fonts. No Apple fonts are included; without a matching font (or for
-  TrueType-only families), text goes to an `ITextFallback` (the SkiaSharp adapter renders it with Skia).
+  TrueType-only families), text goes to an `ITextFallback`: `EgamiTextFallback` draws it with TrueType or OpenType
+  faces through Egami.Fonts (`EgamiTextFallback.System` for the installed fonts, Charcoal or Chicago first when present),
+  and the SkiaSharp adapter renders it with Skia. None is used unless given (`PictDecodeOptions.TextFallback`).
 - **QuickTime images**: `raw `, `rle ` (Animation), `rpza` (Road Pizza), `smc ` (Graphics), `cvid` (Cinepak), `8BPS`,
   `yuv2`, `YVU9`, `tga ` and `PNTG` are decoded by the core; others go to an `IPictImageCodec`, by default
   `EgamiImageCodec` (`jpeg`, `png `, `gif `, `tiff`, `webp` and `WRLE` through Egami's readers). A decoded image skips

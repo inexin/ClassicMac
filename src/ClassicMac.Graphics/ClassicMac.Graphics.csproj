@@ -9,6 +9,8 @@
   <ItemGroup>
     <ProjectReference Include="..\ClassicMac.Core\ClassicMac.Core.csproj" />
     <PackageReference Include="Egami" />
+    <PackageReference Include="Egami.Fonts" />
+    <PackageReference Include="Egami.Drawing" />
   </ItemGroup>
 
   <!-- Until the renderer has a public drawing API, the decoders and the adapters share its internals. -->

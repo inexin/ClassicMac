@@ -1,13 +1,20 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Numerics;
 using ClassicMac.Files;
-using SkiaSharp;
+using ClassicMac.Graphics;
+using ClassicMac.Resources.Decoders.Images;
+using Egami;
+using Egami.Drawing;
+using Egami.Fonts;
+using Egami.Pixels;
 
 namespace ClassicMac.App.ViewModels;
 
 /// <summary>
 /// TrueType and OpenType font files (a data fork holding an <c>sfnt</c>: <c>.ttf</c>, <c>.otf</c>, <c>.ttc</c> files
-/// from other systems, Mac OS X data-fork fonts) previewed as a sample drawn in the font by the platform (SkiaSharp).
+/// from other systems, Mac OS X data-fork fonts) previewed as a sample drawn in the font by Egami.Fonts and Egami.Drawing.
 /// Fonts in a suitcase's resources preview as their family instead.
 /// </summary>
 internal static class FontFileSample
@@ -23,7 +30,7 @@ internal static class FontFileSample
     /// <summary>A drawn sample: its PNG, size and what the font is ("TrueType · Geneva").</summary>
     internal sealed record Sample(byte[] Png, int Width, int Height, string Detail);
 
-    /// <summary>The sample of a font file, or null when the file is no font file or the platform cannot load it.</summary>
+    /// <summary>The sample of a font file, or null when the file is no font file or Egami.Fonts cannot read it.</summary>
     public static Sample? Draw(MacFile file)
     {
         ArgumentNullException.ThrowIfNull(file);
@@ -40,14 +47,17 @@ internal static class FontFileSample
             return null;
         }
 
-        using var data = SKData.CreateCopy(file.DataFork.ToArray());
-        using var typeface = SKTypeface.FromData(data);
-        if (typeface is null || typeface.GlyphCount == 0)
+        Typeface typeface;
+        try
+        {
+            typeface = Typeface.FromMemory(file.DataFork.ToArray());
+        }
+        catch (Exception e) when (e is EgamiException or InvalidDataException or EndOfStreamException or ArgumentException)
         {
             return null;
         }
 
-        return Render(typeface, $"{kind} · {typeface.FamilyName}");
+        return typeface.GlyphCount == 0 ? null : Render(typeface, $"{kind} · {typeface.FamilyName}");
     }
 
     // What the first four bytes say the file is (the sfnt version, or a collection's tag).
@@ -60,52 +70,39 @@ internal static class FontFileSample
     };
 
     // The family's name, the pangram at four sizes, and the digits, black on white.
-    private static Sample Render(SKTypeface typeface, string detail)
+    private static Sample Render(Typeface typeface, string detail)
     {
         float[] sizes = [12, 18, 24, 36];
         const float margin = 12;
-        var lines = new List<(string Text, float Size)> { (typeface.FamilyName, 24) };
+        var lines = new List<(string Text, Font Font)> { (typeface.FamilyName, new Font(typeface, 24)) };
         foreach (var size in sizes)
         {
-            lines.Add((Pangram, size));
+            lines.Add((Pangram, new Font(typeface, size)));
         }
 
-        lines.Add(("0123456789 &?!.,;:()", 18));
-        var fonts = new List<SKFont>();
-        try
+        lines.Add(("0123456789 &?!.,;:()", new Font(typeface, 18)));
+        float width = 0, height = margin;
+        foreach (var (text, font) in lines)
         {
-            float width = 0, height = margin;
-            foreach (var (text, size) in lines)
-            {
-                var font = new SKFont(typeface, size) { Edging = SKFontEdging.Antialias };
-                fonts.Add(font);
-                width = Math.Max(width, font.MeasureText(text));
-                height += font.Spacing;
-            }
+            width = Math.Max(width, font.MeasureText(text).Advance);
+            height += font.Extents.LineHeight;
+        }
 
-            var info = new SKImageInfo((int)Math.Ceiling(width + 2 * margin), (int)Math.Ceiling(height + margin));
-            using var surface = SKSurface.Create(info);
-            var canvas = surface.Canvas;
-            canvas.Clear(SKColors.White);
-            using var paint = new SKPaint { Color = SKColors.Black, IsAntialias = true };
+        int w = (int)Math.Ceiling(width + 2 * margin), h = (int)Math.Ceiling(height + margin);
+        using var raster = Raster.Create(w, h, Rgba8.White);
+        using (var canvas = raster.CreateCanvas())
+        {
             var y = margin;
-            for (var i = 0; i < lines.Count; i++)
+            foreach (var (text, font) in lines)
             {
-                y += -fonts[i].Metrics.Ascent;
-                canvas.DrawText(lines[i].Text, margin, y, fonts[i], paint);
-                y += fonts[i].Metrics.Descent + fonts[i].Metrics.Leading;
+                var extents = font.Extents;
+                y += extents.Ascent;
+                canvas.DrawText(text, new Vector2(margin, y), font, Rgba8.Black);
+                y += -extents.Descent + extents.LineGap;
             }
+        }
 
-            using var image = surface.Snapshot();
-            using var png = image.Encode(SKEncodedImageFormat.Png, 100);
-            return new Sample(png.ToArray(), info.Width, info.Height, detail);
-        }
-        finally
-        {
-            foreach (var font in fonts)
-            {
-                font.Dispose();
-            }
-        }
+        var bitmap = RgbaBitmap.FromRaster(raster);
+        return new Sample(PngEncoder.Instance.Encode(bitmap.Width, bitmap.Height, bitmap.Pixels), w, h, detail);
     }
 }

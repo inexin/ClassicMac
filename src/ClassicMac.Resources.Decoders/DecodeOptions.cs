@@ -53,6 +53,13 @@ public sealed record DecodeOptions
     public ResourceManagerModel QuickDraw { get; init; } = ResourceManagerModel.MacOS9;
 
     /// <summary>
+    /// Draws a picture's text that no bitmap font draws (pictures carry no fonts), such as
+    /// <see cref="ClassicMac.Graphics.QuickDraw.EgamiTextFallback.System"/> for the installed fonts. Default null: such
+    /// text is not drawn, so the output does not depend on the machine's fonts.
+    /// </summary>
+    public ClassicMac.Graphics.QuickDraw.ITextFallback? TextFallback { get; init; }
+
+    /// <summary>
     /// Whether a TrueType <c>'sfnt'</c> is exported made loadable by Windows and other modern loaders
     /// (<see cref="ClassicMac.Graphics.Fonts.LoadableFont"/>: a Windows Unicode cmap, Windows names, OS/2 and post added
     /// where missing), instead of as the data it is. Default false.

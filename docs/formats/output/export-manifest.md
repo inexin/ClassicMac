@@ -682,7 +682,7 @@ exporter, and `Unpacker.Extract` reports a file-system exception as a failed for
 ### 5.3 The extract command
 
 ```
-classicmac extract <input> [-o <dir>] [--raw] [--keep-raw] [-t <type>]… [--overwrite] [--screen-depth <n>] [--no-documents] [--loadable-fonts] [--image-format png|webp]
+classicmac extract <input> [-o <dir>] [--raw] [--keep-raw] [-t <type>]… [--overwrite] [--screen-depth <n>] [--no-documents] [--loadable-fonts] [--image-format png|webp] [--no-system-fonts]
 ```
 
 | Option | Maps to |
@@ -695,6 +695,7 @@ classicmac extract <input> [-o <dir>] [--raw] [--keep-raw] [-t <type>]… [--ove
 | `--screen-depth <n>` | `DecodeOptions.ScreenDepth`; one of 1, 2, 4, 8, 16, 32 (default 32) |
 | `--no-documents` | `Documents` empty. By default the built-in converter runs (§3.14) |
 | `--image-format png\|webp` | `DecodeOptions.ImageEncoder`: `PngEncoder` (the default) or `WebPEncoder`, lossless WebP ([webp.md](webp.md)); images take the encoder's extension |
+| `--no-system-fonts` | `DecodeOptions.TextFallback` null. By default it is `EgamiTextFallback.System`: a picture's text that no bitmap font draws (pictures carry no fonts) is drawn in the installed fonts, so the images depend on the machine ([quickdraw.md §5](../graphics/quickdraw.md#5-classicmac)); the library's default is none |
 | `--loadable-fonts` | `DecodeOptions.LoadableFonts`: TrueType fonts written so modern systems load them ([outline-fonts.md §3.1](../resources/outline-fonts.md#31-making-a-font-loadable)) |
 | `--max-resource-size`, `--max-nesting-depth`, `--max-expanded-bytes`, `--verify`, `--strict`, `-q` | The options every command takes: limits (`ReadOptions`, `ContainerReadOptions`), exit-code strictness and quiet output |
 

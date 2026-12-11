@@ -688,6 +688,7 @@ public sealed partial class MainViewModel : ObservableObject, IAppSelection, IAp
                 ScreenDepth = ScreenDepth,
                 QuickDraw = ReadOptions.ResourceManager,
                 TextEncoding = VolumeEncodings.For(node, TextEncoding),
+                TextFallback = ClassicMac.Graphics.QuickDraw.EgamiTextFallback.System,
             },
                 ReadOptions, diagnostics, cancellation.Token,
                 node is ResourceNode { Resource.Type: var type } && type.ToString() is "DLOG" or "ALRT" or "DITL"
