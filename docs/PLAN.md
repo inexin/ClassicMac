@@ -27,7 +27,7 @@ and the containers they travel in, disk images and archives, resources decoded t
 | Writing HFS | Plain HFS volumes, also in a partition map (each partition by its name when there are several), Disk Copy 4.2 and NDIF: files and folders added, deleted, renamed, moved, locked, blessed, Finder info and forks set, `format`, `resize` (growing, past 65,535 blocks with a new block size, and shrinking); edited through a sector overlay, saved verified | hfs.md §3, §5.5 |
 | First Aid | HFS, HFS Plus and HFSX (plain, wrapped, journaled) checked and repaired: `check`, `repair`, Volume ▸ First Aid…; HFS checked live against Disk First Aid 8.5.5 | hfs.md §5.6, hfs-plus.md §5.4 |
 | Decoders | Images (PICT, icons, cursors, patterns), sound (`snd ` with MACE, IMA4, µ-law), text and styled text, fonts, UI resources with previews, palettes, Finder resources, aliases, documents (DOCMaker, SimpleText, Word 4/5/6/98, help pages) to HTML, code | resources/, documents/, output/ |
-| Graphics | `ClassicMac.Graphics`: QuickDraw renderer (two QuickDraws, screen depths), PICT read and write, QuickTime images, MacPaint, fonts; ImageSharp and SkiaSharp adapters | graphics/ |
+| Graphics | `ClassicMac.Graphics`: QuickDraw renderer (two QuickDraws, screen depths), PICT read and write, QuickTime images, MacPaint, fonts; the SkiaSharp adapter | graphics/ |
 | Code | PEF, `cfrg`, 68k applications, data initialisers, code resources; 68k and PowerPC disassemblers; `disasm` | code/, output/disassembly.md |
 | CLI | `info`, `list`, `unpack`, `extract`, `convert`, `disasm`, `pack`, the Mac-path commands (`ls`, `stat`, `cat`, `find`, `get`), the write commands, `check`, `repair`, `format`, `resize`, `shell`, `mcp` | cli.md |
 | App | Avalonia viewer and editor: browse, previews (images, sound, text, fonts, dialogs, menus, Finder windows, documents, listings, hex), export, resource edits with undo, typed forms and templates, image and sound import, the Volume menu with First Aid, Defragment and Resize in their own dialogs (progress, Cancel), the Volume card's allocation map | design/APP-DESIGN-BRIEF.md, design/boards/volume-tools.md |
@@ -95,10 +95,10 @@ Standing decisions, with their dates; superseded ones are dropped.
 - **Name and repository**: ClassicMac, `inexin/ClassicMac`; QuickDraw.Pict moved in with its history (2026-09-29) as
   `ClassicMac.Graphics`, its old packages to be deprecated when the new ones are published.
 - **Own core**: written here, not on ResourceForkReader/HfsReader (read-only); they are cross-checks.
-- **Packages** (2026-10-06): five, plus the CLI as a .NET tool: `ClassicMac.Formats` (carrying the Resources, Files, Code and
-  Resources.Decoders assemblies, which stay separate projects with their own layers), `ClassicMac.Core`,
-  `ClassicMac.Graphics` (usable on its own, as QuickDraw.Pict was) and one integration package per host library
-  (`.ImageSharp`, `.SkiaSharp`). Assemblies are named after the Apple technology, a namespace per area.
+- **Packages** (2026-10-06; the ImageSharp adapter dropped 2026-12-11, Egami covering it): four, plus the CLI as a
+  .NET tool: `ClassicMac.Formats` (carrying the Resources, Files, Code and Resources.Decoders assemblies, which stay
+  separate projects with their own layers), `ClassicMac.Core`, `ClassicMac.Graphics` (usable on its own, as
+  QuickDraw.Pict was) and one integration package per host library (`.SkiaSharp`). Assemblies are named after the Apple technology, a namespace per area.
 - **Resource forks**: written as the Resource Manager's compaction leaves them; duplicates keep the first, as
   `GetResource` does; Mac OS 9's model by default, the ROM's on request.
 - **Output**: a folder per file, a folder per type, `%XX`-escaped names, a versioned manifest (JSON Schema) that

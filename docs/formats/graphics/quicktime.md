@@ -297,8 +297,7 @@ None.
   other goes to the caller's `IPictImageCodec` (`PictDecodeOptions.ImageCodec`, or the codec passed to
   `QuickTimeImageFile.Decode`). A codec returns null for data it cannot decode, and corrupt data in a built-in codec
   counts as undecodable. [ClassicMac]
-- The ImageSharp adapter's `ImageSharpImageCodec` decodes `jpeg`, `png `, `gif `, `tiff`, `webp` and `WRLE` (Windows
-  BMP without its file header); the SkiaSharp adapter's `SkiaImageCodec` decodes what Skia reads (PNG, JPEG and
+- The SkiaSharp adapter's `SkiaImageCodec` decodes what Skia reads (PNG, JPEG and
   others) and leaves TIFF to the picture's fallback. [ClassicMac]
 - The matte is skipped and not applied; rotation and skew are not modelled: the image is drawn into its bounding box.
   [ClassicMac]
@@ -313,9 +312,7 @@ None.
   `idsc`, `idat` or `iicc`. `ReadDescription`, `ReadIccProfile`, `Decode` and `Read` (the image, description and ICC
   profile) take bytes or a stream, read from its position to its end and left open. A file without `idsc` or `idat`,
   or whose codec nothing decodes, is refused with `NotSupportedException`. [ClassicMac]
-- The ImageSharp adapter registers QTIF (`QuickTimeImageFormat`: extensions `qtif`, `qti`, `qif`; MIME
-  `image/x-quicktime`, `image/qtif`), with the resolution and ICC profile as metadata; `PictSkia.DecodeAny` tries QTIF
-  first. [ClassicMac]
+- `PictSkia.DecodeAny` tries QTIF first. [ClassicMac]
 
 ## 6. Diagnostics
 
@@ -332,11 +329,11 @@ Hand-built images only; no picture or QTIF file made by QuickTime is in the repo
   placed by a scaling matrix; a 32-bit `raw ` image in `$8200` is drawn where the matrix puts it; the PnSize marker and
   a bitmap into the same rect are skipped; an unknown codec goes to the caller's codec, then to the fallback; the
   8-bit standard table; `raw ` 8-bit; `rpza` solid and four-colour blocks; `smc ` two-colour blocks and repeats; `rle `
-  24-bit skips, literals and repeats; `8BPS` planes; bottom-up true-colour Targa; PNG through the ImageSharp codec.
-- `MacImageFileTests`: a QTIF file decodes with the built-in codecs, an unsupported codec throws, and ImageSharp loads
-  one with an embedded PNG.
+  24-bit skips, literals and repeats; `8BPS` planes; bottom-up true-colour Targa; PNG through the SkiaSharp codec.
+- `MacImageFileTests`: a QTIF file decodes with the built-in codecs, an unsupported codec throws, and one with an
+  embedded PNG decodes through a codec.
 - `StreamDecodingTests`: QTIF files read from a stream match the bytes; files without a description or an image fail
-  alike; ImageSharp identifies a QTIF file from its atoms.
+  alike.
 - `PictParserTests`: a QuickTime opcode without codec support is skipped by its length.
 - `SkiaSharpPluginTests`: the Skia codec decodes PNG and leaves TIFF to the fallback.
 

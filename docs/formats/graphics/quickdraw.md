@@ -1217,7 +1217,7 @@ Mac OS 9's native QuickDraw records the same shapes in the same order [Code: Mac
 - **The outline fallback:** text with no usable bitmap strike (no fonts supplied, the family missing, or TrueType) goes
   to `ITextFallback`: drawn at the mapped pen position with the baseline at v, at TxSize with TxFace, through the text
   mode as a 1-bit mask; a picture's fontName, when known, helps choose a similar font. It cannot match a Mac exactly.
-  The ImageSharp and SkiaSharp adapters supply fallbacks. [ClassicMac]
+  The SkiaSharp adapter supplies one. [ClassicMac]
 - **FScaleDisable** where the ROM would never return (n 0 or ≥ `$8000`, §2.21): the stretch is left uncut.
   [ClassicMac]
 - **Mac OS 9 mode, not modelled:** the pattern origin of §4.4; the TextWidth cache; GetFontInfo applies the

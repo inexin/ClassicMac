@@ -21,7 +21,7 @@ dotnet run --project src/ClassicMac.Cli -- extract "App.rsrc" -o out
 
 ## Libraries
 
-Five NuGet packages, plus the command line as a .NET tool (`ClassicMac.Cli`). The arrows in
+Four NuGet packages, plus the command line as a .NET tool (`ClassicMac.Cli`). The arrows in
 [the plan's architecture](docs/PLAN.md#architecture) show what uses what.
 
 | Package | What it is |
@@ -29,7 +29,6 @@ Five NuGet packages, plus the command line as a .NET tool (`ClassicMac.Cli`). Th
 | [ClassicMac.Formats](src/ClassicMac.Formats/README.md) | Most people want this one. It carries four assemblies: [Resources](src/ClassicMac.Resources/README.md) (resource forks, `dcmp`, export, Rez), [Files](src/ClassicMac.Files/README.md) (containers, disk images, file systems, HFS writing, First Aid), [Code](src/ClassicMac.Code/README.md) (PEF, 68k, disassemblers) and [Resources.Decoders](src/ClassicMac.Resources.Decoders/README.md) (resources and documents to modern files) |
 | [ClassicMac.Core](src/ClassicMac.Core/README.md) | Shared types: four-character codes, Mac strings and dates, Mac text encodings, big-endian reading and writing, diagnostics |
 | [ClassicMac.Graphics](src/ClassicMac.Graphics/README.md) | QuickDraw, drawing exactly what a Mac draws: PICT read and write, QuickTime images, MacPaint, fonts; usable on its own |
-| [ClassicMac.Graphics.ImageSharp](src/ClassicMac.Graphics.ImageSharp/README.md) | PICT, QTIF and MacPaint as an ImageSharp format |
 | [ClassicMac.Graphics.SkiaSharp](src/ClassicMac.Graphics.SkiaSharp/README.md) | PICT, QTIF and MacPaint to and from SkiaSharp bitmaps |
 
 ## Building and testing

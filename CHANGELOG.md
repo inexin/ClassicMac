@@ -27,7 +27,7 @@ First release of ClassicMac: libraries, a command line and a desktop app for cla
 - QuickDraw, drawing exactly what a Mac draws (Mac OS 9 or the 68k ROM, 1–32 bit screens): PICT read and written,
   QuickTime images and their codecs, MacPaint, TIFF (strips and tiles; LZW, PackBits, Deflate,
   ThunderScan, CCITT fax, JPEG, SGILog; bilevel to CMYK, YCbCr, L*a*b*, LogLuv; integer and floating-point samples);
-  ImageSharp and SkiaSharp adapters.
+  a SkiaSharp adapter; modern image formats through Egami.
 - Icons, cursors, patterns and colour tables; sounds (MACE, IMA4, µ-law, AIFF) to WAV; text and styled text to UTF-8
   and RTF; bitmap and TrueType fonts (made loadable on request); dialogs, menus, windows and Finder windows drawn as
   the Mac drew them; DOCMaker, SimpleText and Word documents (with Word's pictures, footnotes and endnotes) and help
@@ -52,13 +52,16 @@ First release of ClassicMac: libraries, a command line and a desktop app for cla
 **Releases**
 - Self-contained downloads for Windows, macOS and Linux, and NuGet packages, built from a version tag: `ClassicMac.Formats`
   (resource forks, containers, file systems, decoders, code), `ClassicMac.Core`, `ClassicMac.Graphics` and its
-  ImageSharp and SkiaSharp adapters, and the `ClassicMac.Cli` tool.
+  SkiaSharp adapter, and the `ClassicMac.Cli` tool.
 
 **Since 0.1.0-beta.2: images through Egami**
 - ClassicMac.Graphics depends on Egami (MIT) for the image formats that are not the Mac's own. PNG and lossless WebP
   files are written by Egami's writers (`PngEncoder` and `WebPEncoder` keep their names; the files differ byte for
   byte, the pixels do not), and ClassicMac's own VP8L encoder is gone.
 - `RgbaBitmap.AsRaster()` gives an Egami `Raster<Rgba8>` over the bitmap's pixels, without copying.
+- **Breaking:** the `ClassicMac.Graphics.ImageSharp` package is gone (its ImageSharp 3.1 dependency has open security
+  advisories, and the fixed releases need a Six Labors licence key to build). PICT, QTIF and MacPaint load through
+  Egami from ClassicMac.Graphics instead; the SkiaSharp adapter stays.
 
 ## 0.1.0-beta.2
 

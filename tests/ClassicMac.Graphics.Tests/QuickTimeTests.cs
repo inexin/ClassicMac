@@ -1,13 +1,13 @@
 using System.Text;
 using ClassicMac.Graphics;
-using ClassicMac.Graphics.ImageSharp;
 using ClassicMac.Graphics.Pict;
 using ClassicMac.Graphics.QuickDraw;
 using ClassicMac.Graphics.QuickTime;
 using ClassicMac.Graphics.SkiaSharp;
 using ClassicMac.Resources.Decoders.Images;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using Egami;
+using Egami.Formats.Png;
+using Egami.Pixels;
 using Xunit;
 
 namespace ClassicMac.Graphics.Tests;
@@ -141,15 +141,15 @@ public class QuickTimeTests
     }
 
     [Fact]
-    public void ImageSharpImageCodec_DecodesPng()
+    public void SkiaImageCodec_DecodesPng()
     {
-        using var png = new Image<Rgba32>(2, 1);
-        png[0, 0] = new Rgba32(255, 0, 0);
-        png[1, 0] = new Rgba32(0, 0, 255);
+        using var png = Raster.Create<Rgba8>(2, 1);
+        png.Row(0)[0] = new Rgba8(255, 0, 0, 255);
+        png.Row(0)[1] = new Rgba8(0, 0, 255, 255);
         using var ms = new MemoryStream();
-        png.SaveAsPng(ms);
+        png.Save(ms, PngFormat.Info);
         var bmp = Draw(2, 1, b => b.Bytes(QuickTimeOpcode("png ", 2, 1, 32, ms.ToArray())),
-            new PictDecodeOptions { ImageCodec = new ImageSharpImageCodec() });
+            new PictDecodeOptions { ImageCodec = new SkiaImageCodec() });
         Assert.Equal(new[] { Red, Blue }, new[] { bmp[0, 0], bmp[1, 0] });
     }
 

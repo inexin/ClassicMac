@@ -32,7 +32,7 @@ foreach (var node in root.Leaves())
 ```
 
 Related packages: [ClassicMac.Graphics](https://github.com/inexin/ClassicMac/tree/main/src/ClassicMac.Graphics) (QuickDraw
-and PICT on their own), its ImageSharp and SkiaSharp adapters, and the `classicmac` command-line tool
+and PICT on their own), its SkiaSharp adapter, and the `classicmac` command-line tool
 (`dotnet tool install --global ClassicMac.Cli`).
 
 The formats are specified in [docs/formats](https://github.com/inexin/ClassicMac/tree/main/docs/formats). Part of

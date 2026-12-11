@@ -8,7 +8,7 @@ reads it. ClassicMac writes it; it does not read it.
 | --- | --- |
 | Identified by | `.webp` files from the image decoders and document converters, when `DecodeOptions.ImageEncoder` is `WebPEncoder` (the CLI's `--image-format webp`); `RIFF` … `WEBP` `VP8L` at the start |
 | ClassicMac | Writes; `ClassicMac.Resources.Decoders.Images.WebPEncoder`, through Egami's WebP writer |
-| Verified against | ImageSharp's and libwebp's decoders (the latter through SkiaSharp): every test image read back pixel for pixel |
+| Verified against | Egami's and libwebp's decoders (the latter through SkiaSharp): every test image read back pixel for pixel |
 | Sources | RFC 9649, *WebP Image Format* (Google): the RIFF container and the VP8L bit stream |
 
 Contents
@@ -80,7 +80,7 @@ None: the encoder throws on a size it cannot hold.
 ## 7. Verification
 
 - `tests/ClassicMac.Graphics.Tests/WebPEncoderTests.cs`: noise, gradients, flat areas, transparency, repeated
-  patterns (smaller than the PNG), and sides of 1 and odd sizes, each decoded by ImageSharp and by libwebp (SkiaSharp)
+  patterns (smaller than the PNG), and sides of 1 and odd sizes, each decoded by Egami and by libwebp (SkiaSharp)
   back to the same pixels; the sizes refused.
 - The decoders' goldens (`tests/ClassicMac.Resources.Decoders.Tests/Golden/`) pin images by their decoded pixels, so a
   change of encoder shows only if a pixel changes.

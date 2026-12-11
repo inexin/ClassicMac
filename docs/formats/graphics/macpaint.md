@@ -91,9 +91,7 @@ None.
 - The patterns are not read. [ClassicMac]
 - Rows missing from a truncated document stay white. A document of 512 bytes or fewer after any MacBinary header, or
   whose first row does not unpack, is refused with `NotSupportedException`. [ClassicMac]
-- The ImageSharp adapter registers the format (`MacPaintFormat`: extensions `pntg`, `pnt`, `mac`; MIME
-  `image/x-macpaint`) and reports 72 dpi; its detector looks at the first 592 bytes. The SkiaSharp adapter's
-  `PictSkia.DecodeAny` tries the format after QTIF and PICT. [ClassicMac]
+- The SkiaSharp adapter's `PictSkia.DecodeAny` tries the format after QTIF and PICT. [ClassicMac]
 
 ## 6. Diagnostics
 
@@ -105,7 +103,7 @@ exception (§5).
 Hand-built documents only; no document made by MacPaint is in the repository.
 
 - `MacImageFileTests` (`tests/ClassicMac.Graphics.Tests`): a document decodes black on white; a MacBinary wrapper is
-  skipped; the ImageSharp adapter loads a document and does not take PICT data for one.
+  skipped; PICT data is not taken for a document.
 - `StreamDecodingTests`: a document read from a stream matches the bytes; short documents fail alike from bytes and
   streams.
 - The QuickTime `PNTG` codec has no test of its own.
