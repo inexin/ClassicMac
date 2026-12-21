@@ -112,6 +112,10 @@ Standing decisions, with their dates; superseded ones are dropped.
   ClassicMac's, and plug into Egami as formats of its own. Text without a Mac font is drawn in the installed fonts by
   default in the CLI and the app; library callers opt in (`DecodeOptions.TextFallback`), so library output never
   depends on the machine.
+- **Mac TrueType fonts through Egami.Fonts** (2026-12-21): loading sfnt data (also .dfont files and font suitcases' forks, Mac
+  scripts' names and cmaps, Apple bitmap sfnts) and making a Mac TrueType loadable by Windows (LoadableFont) are Egami.Fonts' (1.7);
+  ClassicMac's own OutlineFont and LoadableFont are gone. ont.outline keeps its own table-directory summary.
+  Bitmap fonts (NFNT, FONT, FOND) and QuickDraw's text stay ClassicMac's.
 - **Renderer and file format**: separate layers; a public `QuickDrawPort` with QuickDraw's names (2026-09-29).
 - **Documents**: previewed through their HTML export in the platform's web view (2026-10-03); help pages likewise.
 - **Kinds**: named the Finder's way from what is on the volume, then ClassicMac's own table, then TCDB (shipped,

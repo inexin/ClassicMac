@@ -143,6 +143,25 @@ public class SoundFontFileTests : IDisposable
             c => c.Red < 128 && c.Alpha == 255);
     }
 
+    // A .dfont file (a Mac OS X data-fork font: a resource fork with 'sfnt' resources, Egami.Fonts' FontFileKind.ResourceFork)
+    // built from a small open TrueType font.
+    [Fact]
+    public async Task A_dfont_file_previews_a_sample()
+    {
+        var builder = ClassicMac.Graphics.Tests.Fonts.TrueTypeBuilder.Mac();
+        builder.Tables["name"] = ClassicMac.Graphics.Tests.Fonts.TrueTypeBuilder.MacNames(("A Sans", 1), ("Regular", 2));
+        var dfont = PreviewTests.Fork(("sfnt", 128, null, builder.Build()));
+
+        var preview = await Preview("Mac Sans.dfont", dfont, [], "FFIL", "DMOV");
+
+        Assert.Equal(PreviewKind.Image, preview.Kind);
+        var image = Assert.Single(preview.Images);
+        Assert.Equal("TrueType · A Sans", image.Detail);
+        using var drawn = SKBitmap.Decode(image.Png);
+        Assert.Contains(Enumerable.Range(0, drawn.Height).SelectMany(y => Enumerable.Range(0, drawn.Width).Select(x => drawn.GetPixel(x, y))),
+            c => c.Red < 128 && c.Alpha == 255);
+    }
+
     [Fact]
     public async Task A_file_that_is_not_a_font_has_no_font_preview()
     {

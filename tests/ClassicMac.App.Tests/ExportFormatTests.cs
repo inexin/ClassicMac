@@ -57,7 +57,7 @@ public sealed class ExportFormatTests : IDisposable
 
         var target = Directory.GetDirectories(folder).Single();
         Assert.True(File.Exists(Path.Combine(target, "ICN#", "128.webp")));
-        Assert.Equal(ClassicMac.Graphics.Fonts.LoadableFont.Make(sfnt), File.ReadAllBytes(Path.Combine(target, "sfnt", "128.ttf")));
+        Assert.Equal(Egami.Fonts.LoadableFont.Make(Egami.Fonts.Typeface.FromMemory(sfnt)).Data, File.ReadAllBytes(Path.Combine(target, "sfnt", "128.ttf")));
         model.Selected = input.Children.OfType<ResourceTypeNode>().Single(t => t.Type.ToString() == "ICN#").Children[0];
         await model.PreviewTask;
         Assert.NotEmpty(model.Preview.Images);

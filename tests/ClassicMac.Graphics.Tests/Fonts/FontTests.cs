@@ -124,24 +124,6 @@ public class FontTests
     }
 
     [Fact]
-    public void Outline_fonts_give_their_tables_and_names()
-    {
-        var sfnt = Sfnt();
-
-        var font = OutlineFont.Read(sfnt);
-        var prefixed = new byte[sfnt.Length + 2];
-        sfnt.CopyTo(prefixed, 2);
-        var reader = new ClassicMac.Core.BigEndianReader(prefixed) { Position = 2 };
-        var fromReader = OutlineFont.Read(reader);
-
-        Assert.True(font.IsTrueType);
-        Assert.Equal(["glyf", "name"], font.Tables.Select(t => t.Tag.ToString()));
-        Assert.Equal(("Test", "Te"), (font.FamilyName, font.FullName));
-        Assert.Equal(font.Tables, fromReader.Tables);
-        Assert.Equal(prefixed.Length, reader.Position);
-    }
-
-    [Fact]
     public void Font_color_table_reads_sequentially_with_the_big_endian_reader()
     {
         var writer = new ClassicMac.Core.BigEndianWriter();

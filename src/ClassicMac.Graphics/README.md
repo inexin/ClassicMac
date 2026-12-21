@@ -8,7 +8,7 @@ formats that are not the Mac's own), with a namespace per layer; the SkiaSharp a
 | Package or namespace | What it is |
 |---|---|
 | `ClassicMac.Graphics` | The base: the RGBA `RgbaBitmap`, colours, PixMaps, standard colour tables, PackBits, MacPaint documents. |
-| `ClassicMac.Graphics.Fonts` | Bitmap strikes (`NFNT`/`FONT`), families (`FOND`), font colour tables, TrueType `sfnt` data ([bitmap-fonts.md](https://github.com/inexin/ClassicMac/blob/main/docs/formats/resources/bitmap-fonts.md), [font-families.md](https://github.com/inexin/ClassicMac/blob/main/docs/formats/resources/font-families.md), [outline-fonts.md](https://github.com/inexin/ClassicMac/blob/main/docs/formats/resources/outline-fonts.md)). |
+| `ClassicMac.Graphics.Fonts` | Bitmap strikes (`NFNT`/`FONT`), families (`FOND`), font colour tables (TrueType `sfnt` fonts are Egami.Fonts', and `sfnt` export is in `ClassicMac.Resources.Decoders`) ([bitmap-fonts.md](https://github.com/inexin/ClassicMac/blob/main/docs/formats/resources/bitmap-fonts.md), [font-families.md](https://github.com/inexin/ClassicMac/blob/main/docs/formats/resources/font-families.md), [outline-fonts.md](https://github.com/inexin/ClassicMac/blob/main/docs/formats/resources/outline-fonts.md)). |
 | `ClassicMac.Graphics.QuickTime` | QuickTime still images: the codecs, the codec hook, QTIF files. |
 | `ClassicMac.Graphics.QuickDraw` | The software QuickDraw that draws everything (Mac OS 9 or the 68k ROM), text, screen depths. |
 | `ClassicMac.Graphics.Pict` | `PictReader` decodes to an RGBA `RgbaBitmap` (`Read` also gives the `PictInfo`); `PictWriter` writes pictures; `PictHeader` detects pictures and reads their header. |

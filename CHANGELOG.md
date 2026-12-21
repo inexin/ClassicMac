@@ -80,6 +80,13 @@ First release of ClassicMac: libraries, a command line and a desktop app for cla
   Arial), and reads Mac-only TrueType from `sfnt` resources. `DecodeOptions.TextFallback` (none by default) passes one
   to pictures; the CLI's `extract` and `convert` and the app use the installed fonts by default (`--no-system-fonts`
   turns it off). The app's own Skia text fallback is gone, and TrueType file samples are drawn by Egami.
+- Mac TrueType fonts through Egami.Fonts 1.7: `LoadableFont` (`DecodeOptions.LoadableFonts`) and loading come from
+  Egami, so Apple bitmap-only and `'true'` fonts, Mac scripts' names and cmaps are handled there, and the app previews
+  `.dfont` files. **Breaking:** `ClassicMac.Graphics.Fonts.OutlineFont`, `OutlineTable` and `LoadableFont` are gone
+  (use `Egami.Fonts.Typeface` and `LoadableFont.Make`). The `sfnt` export's JSON names come from Egami (the
+  typographic family and style names, `Unknown` or `Regular` when missing; null when Egami cannot read the font), and
+  `loadable[]` lists Egami's entries (`sfnt version`, `cmap (3,1)`, `r
+ame (Windows)`, `OS/2`, `post`).
 
 ## 0.1.0-beta.2
 

@@ -2,13 +2,14 @@
 
 An `'sfnt'` resource is a TrueType font file's bytes: an offset table, a table directory, then the tables. Mac OS 7
 and later keep TrueType fonts this way in the System file and font suitcases; a family record
-([font-families.md](font-families.md)) refers to one with an association of size 0. ClassicMac reads the directory and
-the names, and exports the data unchanged as a `.ttf` file with a JSON summary.
+([font-families.md](font-families.md)) refers to one with an association of size 0. ClassicMac exports the data
+unchanged as a `.ttf` file with a JSON summary of the directory and the names; Egami.Fonts reads the font itself
+(also from a `.dfont` file or a suitcase's resource fork) and makes it loadable.
 
 | | |
 | --- | --- |
 | Identified by | Resource type `'sfnt'`; the first four bytes $00010000 or `'true'` (TrueType), `'typ1'` (PostScript) |
-| ClassicMac | Reads; `ClassicMac.Graphics.Fonts.OutlineFont`; exports through `ClassicMac.Resources.Decoders.Fonts` (`font.outline`) |
+| ClassicMac | Exports through `ClassicMac.Resources.Decoders.Fonts` (`font.outline`); loading and making loadable are Egami.Fonts' (`Typeface`, `LoadableFont`) |
 | Verified against | Nothing yet |
 | Sources | Apple's *TrueType Reference Manual*; the Mac OS 9.0 Font Manager, traced in disassembly |
 
@@ -73,7 +74,9 @@ Name IDs 1, 2 and 4 are the family, subfamily and full names [Doc: *TrueType Ref
 ### 3.1 Making a font loadable
 
 Windows' and other modern loaders require what Mac TrueType fonts often lack. Made loadable, a TrueType font gets it,
-from what it has, as the OpenType specification describes each table [Doc: OpenType], every other table kept:
+from what it has, as the OpenType specification describes each table [Doc: OpenType], every other table kept
+(ClassicMac asks Egami.Fonts' `LoadableFont.Make` for it; Egami.Fonts also adds a (3, 10) subtable for characters beyond
+the Basic Multilingual Plane, and reads Apple's `bhed` and `bdat`/`bloc` as `head`, `EBDT` and `EBLC`) [ClassicMac]:
 
 1. **Version**: the sfnt version $00010000 (the Mac's `'true'` is not taken).
 2. **`cmap`**: with no Windows Unicode subtable (3, 1 or 3, 10), a (3, 1) record is added: on the font's Unicode
@@ -109,17 +112,21 @@ lacks none of these, or is not TrueType, is left as it is.
 ## 5. ClassicMac
 
 - An `'sfnt'` under 12 bytes is refused (`font.undecodable`). Directory entries past the data, and tables that run
-  past it, are reported (`font.short`). [ClassicMac]
+  past it, are reported (`font.short`). The directory is read by ClassicMac itself, whether or not the font loads.
+  [ClassicMac]
 - It is TrueType when the version is $00010000 or `'true'` and it has a `glyf` table. [ClassicMac]
-- The names are read from the `name` table: the Macintosh platform's Roman record (platform 1, encoding 0) first,
-  else a Unicode one (platform 0, or 3 with encoding 1, UTF-16 big-endian). [ClassicMac]
+- The names come from Egami.Fonts, which reads the `name` table in every platform and Mac script: the typographic family
+  and subfamily (IDs 16 and 17, else 1 and 2) and the full name (4), `Unknown` and `Regular` when the font has none.
+  They are null when Egami.Fonts cannot read the font (no glyph data, a Type 1 `'typ1'` sfnt, damage). [ClassicMac]
 - The export (`font.outline`, decoder version 1): `.ttf`, the data unchanged (`.sfnt` when it is not TrueType); `.json`
   with `version`, `trueType`, `familyName`, `subfamilyName`, `fullName`, `tables[]` (`tag`, `offset`, `length`).
   [ClassicMac]
 - With `DecodeOptions.LoadableFonts` (off by default; the CLI's `extract --loadable-fonts`, the app's Export ▸ Loadable
   Fonts) a TrueType font's `.ttf` is
-  made loadable (§3.1, `LoadableFont.Make`), and the JSON gains `loadable[]`, what was added (`version`,
-  `cmap (3,1)`, `name (Windows)`, `OS/2`, `post`). The JSON's tables are the font's own. [ClassicMac]
+  made loadable (§3.1, Egami.Fonts' `LoadableFont.Make`), and the JSON gains `loadable[]`, what Egami reports it
+  added (`sfnt version`, `cmap (3,1)`, `name (Windows)`, `OS/2`, `post`; none when the font lacked nothing, and then
+  the data is left as it is). The JSON's tables are the font's own. A TrueType font Egami.Fonts cannot read is
+  exported as it is, with `font.unreadable`. [ClassicMac]
 
 ## 6. Diagnostics
 
@@ -127,26 +134,29 @@ lacks none of these, or is not TrueType, is left as it is.
 | --- | --- | --- | --- | --- |
 | `font.short` | Warning | The table directory runs past the data, or a table does | Reads the entries that fit; the names only from a whole `name` table | Not traced |
 | `font.undecodable` | Warning | The data is under 12 bytes | Exports the resource raw | Not traced |
+| `font.unreadable` | Warning | `LoadableFonts` is on and Egami.Fonts cannot read the TrueType font | Exports the data as it is, with no `loadable[]` | Not traced |
 
 ## 7. Verification
 
-- `tests/ClassicMac.Graphics.Tests/Fonts/FontTests.cs`, `Outline_fonts_give_their_tables_and_names`: a font built by
-  `FontBuilder` gives its tables and names, read alone or from within a longer buffer.
+- `tests/ClassicMac.Resources.Decoders.Tests/OutlineFontDecoderTests.cs`: the tables and names of a font built by
+  `TrueTypeBuilder`; a font with no glyph data (`FontBuilder.Sfnt`) exported with its tables and no names, and with
+  `font.unreadable` when asked to be made loadable; `font.short`; `font.undecodable`.
 - Golden output `sfnt-1024.json` in `tests/ClassicMac.Resources.Decoders.Tests/Golden` (`GoldenFixtures`).
-- `tests/ClassicMac.Graphics.Tests/Fonts/LoadableFontTests.cs` (§3.1), on fonts `TrueTypeBuilder` makes: what is
-  added and its content, the checksums, a font that lacks nothing kept, names made, Apple's partial Windows names and
-  `'true'` version, and GDI refusing the Mac font and loading it made loadable (on Windows).
+- The conversion itself (§3.1: what is added and its content, the checksums, names made, Apple's partial Windows names
+  and `'true'` version, GDI loading the result) is tested in Egami.Fonts.
 - `tests/ClassicMac.Resources.Decoders.Tests/LoadableFontDecoderTests.cs`: the option on and off; and, with
   `CLASSICMAC_MAC_FONTS` naming a folder of font suitcases (raw resource forks, never committed), every TrueType font
   loading in GDI made loadable. `tests/ClassicMac.Cli.Tests/ExtractTests.cs`, `Loadable_fonts_adds_what_modern_systems_need`.
+- `tests/ClassicMac.App.Tests/SoundFontFileTests.cs`, `A_dfont_file_previews_a_sample`: a `.dfont` file (a resource fork in
+  the data fork) built from a `TrueTypeBuilder` font previews as a sample drawn by Egami.Fonts.
 
 ## 8. Not covered
 
 - Drawing with outline fonts: the renderer approximates text without a bitmap strike
   ([quickdraw.md §2.22](../graphics/quickdraw.md#222-drawing-text)).
 - Checking table checksums when reading.
-- Making PostScript Type 1 (`'typ1'`) or bitmap-only (`bhed`) sfnts loadable; double-byte Mac `cmap` subtables (format
-  2) as the source of a Windows one.
+- Making PostScript Type 1 (`'typ1'`) or bitmap-only (`bhed`) sfnts loadable in the export (Egami.Fonts can); only a
+  TrueType font with a `glyf` table is.
 
 ## 9. References
 

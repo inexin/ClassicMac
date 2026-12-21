@@ -2,9 +2,9 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using ClassicMac.Core;
-using ClassicMac.Graphics.Fonts;
 using ClassicMac.Graphics.Tests.Fonts;
 using ClassicMac.Resources.Export;
+using Egami.Fonts;
 
 namespace ClassicMac.Resources.Decoders.Tests;
 
@@ -33,7 +33,7 @@ public sealed class LoadableFontDecoderTests
         Assert.Equal(sfnt, plain[0].Content.ToArray());
         Assert.False(JsonDocument.Parse(plain[1].Content).RootElement.TryGetProperty("loadable", out _));
         Assert.Equal(".ttf", loadable[0].Extension);
-        Assert.Equal(LoadableFont.Make(sfnt), loadable[0].Content.ToArray());
+        Assert.Equal(LoadableFont.Make(Typeface.FromMemory(sfnt)).Data, loadable[0].Content.ToArray());
         Assert.Equal(["cmap (3,1)", "name (Windows)", "OS/2", "post"],
             JsonDocument.Parse(loadable[1].Content).RootElement.GetProperty("loadable").EnumerateArray().Select(e => e.GetString()));
     }
@@ -66,14 +66,14 @@ public sealed class LoadableFontDecoderTests
             foreach (var sfnt in fork.OfType(FourCC.FromString("sfnt")))
             {
                 var data = sfnt.GetData().ToArray();
-                if (!OutlineFont.Read(data).IsTrueType)
+                if (!IsTrueType(data))
                 {
                     continue;
                 }
 
                 fonts++;
                 refused += Gdi.Load(data) == 0 ? 1 : 0;
-                if (Gdi.Load(LoadableFont.Make(data)) == 0)
+                if (Gdi.Load(LoadableFont.Make(Typeface.FromMemory(data)).Data.ToArray()) == 0)
                 {
                     failures.Add($"{Path.GetFileName(path)} 'sfnt' {sfnt.Id}");
                 }
@@ -83,6 +83,18 @@ public sealed class LoadableFontDecoderTests
         TestContext.Current.SendDiagnosticMessage($"{fonts} TrueType fonts, {refused} refused as they are.");
         Assert.True(fonts > 0);
         Assert.True(failures.Count == 0, string.Join("\n", failures));
+    }
+
+    private static bool IsTrueType(byte[] sfnt)
+    {
+        try
+        {
+            return Typeface.FromMemory(sfnt).Outlines == FontOutlines.TrueType;
+        }
+        catch (Egami.EgamiException)
+        {
+            return false;
+        }
     }
 
     private static class Gdi

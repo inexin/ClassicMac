@@ -181,7 +181,7 @@ public class ExtractTests : IDisposable
         Assert.Equal(ExitCodes.Success, Run("extract", input, "-o", Path.Combine(folder, "loadable"), "--loadable-fonts").Code);
 
         Assert.Equal(sfnt, File.ReadAllBytes(Path.Combine(folder, "plain", "sfnt", "128.ttf")));
-        Assert.Equal(ClassicMac.Graphics.Fonts.LoadableFont.Make(sfnt), File.ReadAllBytes(Path.Combine(folder, "loadable", "sfnt", "128.ttf")));
+        Assert.Equal(Egami.Fonts.LoadableFont.Make(Egami.Fonts.Typeface.FromMemory(sfnt)).Data, File.ReadAllBytes(Path.Combine(folder, "loadable", "sfnt", "128.ttf")));
     }
     // --image-format webp: images written as lossless WebP (output/webp.md).
     [Fact]

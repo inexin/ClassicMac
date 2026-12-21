@@ -67,7 +67,7 @@ public sealed record DecodeOptions
 
     /// <summary>
     /// Whether a TrueType <c>'sfnt'</c> is exported made loadable by Windows and other modern loaders
-    /// (<see cref="ClassicMac.Graphics.Fonts.LoadableFont"/>: a Windows Unicode cmap, Windows names, OS/2 and post added
+    /// (through Egami.Fonts's <c>LoadableFont</c>: a Windows Unicode cmap, Windows names, OS/2 and post added
     /// where missing), instead of as the data it is. Default false.
     /// </summary>
     public bool LoadableFonts { get; init; }
