@@ -179,7 +179,7 @@ internal static class GoldenFixtures
         yield return Res("FOND", 1024, ClassicMac.Graphics.Tests.FontBuilder.Family(), "Example");
         yield return Res("FONT", 1033, ClassicMac.Graphics.Tests.FontBuilder.Sample());
         yield return Res("NFNT", 1036, ClassicMac.Graphics.Tests.FontBuilder.Sample(tables: true));
-        yield return Res("sfnt", 1024, ClassicMac.Graphics.Tests.FontBuilder.Sfnt());
+        yield return Res("sfnt", 1024, ClassicMac.Graphics.Tests.Fonts.TrueTypeBuilder.Mac().Build());
         yield return Res("FONT", 1024, [], "Example");
         yield return Res("fctb", 1036, [0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0xFF, 0xFF, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0xFF, 0xFF]);
 

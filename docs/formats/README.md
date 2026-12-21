@@ -118,7 +118,7 @@ One file per format, in its category folder. A codec used by more than one forma
 | [controls.md](resources/controls.md) | `CNTL` | `ClassicMac.Resources.Decoders.Interface` |
 | [bitmap-fonts.md](resources/bitmap-fonts.md) | `NFNT`/`FONT` strikes, `fctb`; the glyph sheet, BDF and JSON output | `ClassicMac.Graphics.Fonts`, `ClassicMac.Resources.Decoders.Fonts` |
 | [font-families.md](resources/font-families.md) | `FOND` families; finding a family's strikes | `ClassicMac.Graphics.Fonts` |
-| [outline-fonts.md](resources/outline-fonts.md) | `sfnt` | `ClassicMac.Graphics.Fonts` |
+| [outline-fonts.md](resources/outline-fonts.md) | `sfnt` | `ClassicMac.Resources.Decoders.Fonts`, Egami.Fonts |
 | [icons.md](resources/icons.md) | Icon resources (`ICON`, `ICN#`, `ics#`, `icm#`, `SICN`, `icl4`/`icl8` and the rest, `cicn`); writing icons and cursors | `ClassicMac.Resources.Decoders.Images` |
 | [icon-families.md](resources/icon-families.md) | Drawing icon suites; icon families (`icns`, 48 × 48, 32-bit, 8-bit masks) | `ClassicMac.Resources.Decoders.Images` |
 | [cursors.md](resources/cursors.md) | `CURS`, `crsr` | `ClassicMac.Resources.Decoders.Images` |

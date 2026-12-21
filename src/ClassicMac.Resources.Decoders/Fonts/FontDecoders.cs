@@ -8,6 +8,9 @@ using ClassicMac.Core;
 using ClassicMac.Graphics.Fonts;
 using ClassicMac.Resources.Decoders.Text;
 using ClassicMac.Resources.Export;
+using LoadableFont = Egami.Fonts.LoadableFont;
+using LoadableFontResult = Egami.Fonts.LoadableFontResult;
+using Typeface = Egami.Fonts.Typeface;
 
 namespace ClassicMac.Resources.Decoders.Fonts;
 
@@ -389,20 +392,34 @@ internal sealed class FontDecoder(DecodeOptions options, string name, params str
 
     private static IReadOnlyList<DecodedFile> Outline(DecodeInput input, DecodeOptions options)
     {
-        var font = OutlineFont.Read(input.Data, input.Diagnostics);
+        var directory = SfntDirectory.Read(input.Data, input.Diagnostics);
+        var face = Load(input.Data);
         // Made loadable when asked (outline-fonts.md §3): what was added is listed.
-        var added = new List<string>();
-        var data = options.LoadableFonts && font.IsTrueType ? LoadableFont.Make(input.Data, added) : input.Data;
+        var data = input.Data;
+        IReadOnlyList<string>? added = null;
+        if (options.LoadableFonts && directory.IsTrueType)
+        {
+            if (MakeLoadable(face) is { } made)
+            {
+                added = made.Added;
+                data = made.Added.Count == 0 ? data : made.Data;
+            }
+            else
+            {
+                input.Diagnostics.Add(new Diagnostic(DiagnosticSeverity.Warning, "font.unreadable", $"{input.Resource}: Egami.Fonts cannot read the font, so it is exported as it is."));
+            }
+        }
+
         var json = MacText.Json(w =>
         {
             w.WriteStartObject();
-            w.WriteString("version", font.Version.ToString());
-            w.WriteBoolean("trueType", font.IsTrueType);
-            w.WriteString("familyName", font.FamilyName);
-            w.WriteString("subfamilyName", font.SubfamilyName);
-            w.WriteString("fullName", font.FullName);
+            w.WriteString("version", directory.Version.ToString());
+            w.WriteBoolean("trueType", directory.IsTrueType);
+            w.WriteString("familyName", face?.FamilyName);
+            w.WriteString("subfamilyName", face?.SubfamilyName);
+            w.WriteString("fullName", face?.FullName);
             w.WriteStartArray("tables");
-            foreach (var table in font.Tables)
+            foreach (var table in directory.Tables)
             {
                 w.WriteStartObject();
                 w.WriteString("tag", table.Tag.ToString());
@@ -411,7 +428,7 @@ internal sealed class FontDecoder(DecodeOptions options, string name, params str
                 w.WriteEndObject();
             }
             w.WriteEndArray();
-            if (options.LoadableFonts && font.IsTrueType)
+            if (added is not null)
             {
                 w.WriteStartArray("loadable");
                 foreach (var item in added)
@@ -425,7 +442,32 @@ internal sealed class FontDecoder(DecodeOptions options, string name, params str
             w.WriteEndObject();
         });
         // The data is the font file itself: TrueType as .ttf; anything else (a PostScript 'typ1' sfnt) as .sfnt.
-        return [new DecodedFile(font.IsTrueType ? ".ttf" : ".sfnt", data), new DecodedFile(".json", json)];
+        return [new DecodedFile(directory.IsTrueType ? ".ttf" : ".sfnt", data), new DecodedFile(".json", json)];
+    }
+
+    // The face Egami.Fonts reads from the sfnt's bytes, or null when it reads none (no glyph data, a Type 1 sfnt, damage).
+    private static Typeface? Load(ReadOnlyMemory<byte> sfnt)
+    {
+        try
+        {
+            return Typeface.FromMemory(sfnt);
+        }
+        catch (Exception e) when (e is Egami.EgamiException or InvalidDataException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private static LoadableFontResult? MakeLoadable(Typeface? face)
+    {
+        try
+        {
+            return face is null ? null : LoadableFont.Make(face);
+        }
+        catch (Exception e) when (e is Egami.EgamiException or InvalidDataException or ArgumentException)
+        {
+            return null;
+        }
     }
 
     private static IReadOnlyList<DecodedFile> Colors(DecodeInput input)

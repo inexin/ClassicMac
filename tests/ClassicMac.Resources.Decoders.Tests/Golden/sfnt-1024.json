@@ -1,19 +1,49 @@
 {
   "version": "\\x00\\x01\\x00\\x00",
   "trueType": true,
-  "familyName": "Test",
-  "subfamilyName": null,
-  "fullName": "Te",
+  "familyName": "Test Sans",
+  "subfamilyName": "Regular",
+  "fullName": "Test Sans",
   "tables": [
     {
+      "tag": "cmap",
+      "offset": 140,
+      "length": 274
+    },
+    {
       "tag": "glyf",
-      "offset": 44,
-      "length": 0
+      "offset": 416,
+      "length": 72
+    },
+    {
+      "tag": "head",
+      "offset": 488,
+      "length": 54
+    },
+    {
+      "tag": "hhea",
+      "offset": 544,
+      "length": 36
+    },
+    {
+      "tag": "hmtx",
+      "offset": 580,
+      "length": 12
+    },
+    {
+      "tag": "loca",
+      "offset": 592,
+      "length": 8
+    },
+    {
+      "tag": "maxp",
+      "offset": 600,
+      "length": 34
     },
     {
       "tag": "name",
-      "offset": 44,
-      "length": 38
+      "offset": 636,
+      "length": 87
     }
   ]
 }

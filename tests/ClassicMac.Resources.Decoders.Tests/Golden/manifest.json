@@ -1451,20 +1451,20 @@
       "id": 1024,
       "name": null,
       "attributes": 0,
-      "size": 82,
-      "storedSize": 82,
+      "size": 724,
+      "storedSize": 724,
       "dcmp": null,
       "decoder": "font.outline",
       "decoderVersion": 1,
       "path": "sfnt/1024.ttf",
-      "sha256": "1d0b60380571b963359b290f5f186b02481924fa63179c0092fc2e8d996f1b93",
-      "storedSha256": "1d0b60380571b963359b290f5f186b02481924fa63179c0092fc2e8d996f1b93",
+      "sha256": "058190c168a9638c1fd5eeced913fc097ac24122d70ec7612d26f65d3f4c40d1",
+      "storedSha256": "058190c168a9638c1fd5eeced913fc097ac24122d70ec7612d26f65d3f4c40d1",
       "rawPath": null,
       "warnings": [],
       "otherFiles": [
         {
           "path": "sfnt/1024.json",
-          "sha256": "9147a90f63a2c50dcabcb1840b345d83351c2b4f37434691e8d914dc2e168f43"
+          "sha256": "e9da4c9c2948e6d98e08ee4dcb3d90ca76205c4f721aaa79542b3d680efa15fe"
         }
       ],
       "encoding": null

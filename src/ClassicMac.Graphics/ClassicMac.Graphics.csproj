@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <PackageId>ClassicMac.Graphics</PackageId>
-    <Description>Classic Mac OS graphics that draw exactly the pixels a Macintosh draws: a software QuickDraw (Mac OS 9 or the 68k ROM: regions, shapes, patterns, transfer modes, CopyBits scaling, text, 1-16 bit screen depths), the PICT reader and writer, QuickTime still images and their codecs, QTIF and MacPaint files, and the Font Manager's resources (NFNT, FONT, FOND, fctb, sfnt). Depends on ClassicMac.Core and Egami.</Description>
+    <Description>Classic Mac OS graphics that draw exactly the pixels a Macintosh draws: a software QuickDraw (Mac OS 9 or the 68k ROM: regions, shapes, patterns, transfer modes, CopyBits scaling, text, 1-16 bit screen depths), the PICT reader and writer, QuickTime still images and their codecs, QTIF and MacPaint files, and the Font Manager's resources (NFNT, FONT, FOND, fctb). Depends on ClassicMac.Core and Egami.</Description>
     <PackageTags>macintosh;classic-mac;quickdraw;pict;quicktime;macpaint;font;image;decoder;encoder</PackageTags>
   </PropertyGroup>
 

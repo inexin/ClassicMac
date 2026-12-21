@@ -21,7 +21,7 @@ internal static class FontFileSample
 {
     private const long MaxLength = 32L * 1024 * 1024;
 
-    private static readonly HashSet<string> Types = new(StringComparer.Ordinal) { "tfil", "sfnt", "OTTO" };
+    private static readonly HashSet<string> Types = new(StringComparer.Ordinal) { "tfil", "sfnt", "OTTO", "FFIL", "dfon" };
 
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase) { "ttf", "otf", "ttc", "dfont" };
 
@@ -42,11 +42,6 @@ internal static class FontFileSample
             return null;
         }
 
-        if (Kind(file.DataFork.ReadPrefix(4)) is not { } kind)
-        {
-            return null;
-        }
-
         Typeface typeface;
         try
         {
@@ -57,16 +52,17 @@ internal static class FontFileSample
             return null;
         }
 
-        return typeface.GlyphCount == 0 ? null : Render(typeface, $"{kind} · {typeface.FamilyName}");
+        return typeface.GlyphCount == 0 ? null : Render(typeface, $"{Kind(typeface, file.DataFork.ReadPrefix(4))} · {typeface.FamilyName}");
     }
 
-    // What the first four bytes say the file is (the sfnt version, or a collection's tag).
-    private static string? Kind(ReadOnlySpan<byte> start) => start switch
+    // What the font is: from the first four bytes when they are an sfnt version or a collection's tag; else (a .dfont file,
+    // a suitcase's resource fork) from how the face stores its outlines.
+    private static string Kind(Typeface typeface, ReadOnlySpan<byte> start) => start switch
     {
         [0x00, 0x01, 0x00, 0x00] or [(byte)'t', (byte)'r', (byte)'u', (byte)'e'] => "TrueType",
         [(byte)'O', (byte)'T', (byte)'T', (byte)'O'] => "OpenType",
         [(byte)'t', (byte)'t', (byte)'c', (byte)'f'] => "TrueType collection",
-        _ => null,
+        _ => typeface.Outlines == FontOutlines.Cff ? "OpenType" : "TrueType",
     };
 
     // The family's name, the pangram at four sizes, and the digits, black on white.
